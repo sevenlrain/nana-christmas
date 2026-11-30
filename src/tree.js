@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { glowTexture, raysTexture, streakTexture } from './textures.js';
 
-export const TREE = { H: 5.55, Y0: 0.92, R: 2.24, TIERS: 7 };
+export const TREE = { H: 5.55, Y0: 0.92, R: 2.26, TIERS: 10 };
 const { H, Y0, R, TIERS } = TREE;
 export const envelope = (t, phase) => R * (1 - t) * (0.62 + 0.48 * Math.pow(1 - phase, 1.55)) + 0.08;
 
@@ -103,172 +103,344 @@ function buildStarGeometry() {
   return addCrystalEdges(g, 14);
 }
 
-/** Architectural tiered layout: crystal blades, diamond gem accents, and slender hanging icicles. */
+/** Architectural 10-tier layout: broad crystal blades, foliage cluster leaves, diamond gems & slender icicles. */
 function buildArchitecture() {
-  const blades = [], gems = [], icicles = [], boughs = [];
-  const subCount = [4, 4, 3, 3, 2, 2, 2];
+  const blades = [], leaves = [], gems = [], icicles = [], boughs = [];
+  const subCount = [5, 5, 4, 4, 4, 3, 3, 3, 3, 2];
 
   for (let k = 0; k < TIERS; k++) {
     const tk = k / TIERS;
     const E = envelope(tk, 0);
-    const nBoughs = Math.round(11 - k * 0.9);
-    const tierOffset = k * 0.48;
+    const nBoughs = Math.round(11 - k * 0.65);
+    const tierOffset = k * 0.52;
     const tierY = Y0 + tk * H;
 
     for (let b = 0; b < nBoughs; b++) {
-      const a0 = tierOffset + (b / nBoughs) * Math.PI * 2 + (rnd() - 0.5) * 0.14;
-      const rStart = E * (0.24 + 0.12 * rnd());
-      const y0 = tierY + (rnd() - 0.5) * 0.08;
+      const a0 = tierOffset + (b / nBoughs) * Math.PI * 2 + (rnd() - 0.5) * 0.16;
+      const rStart = E * (0.20 + 0.12 * rnd());
+      const yJitter = k === 0 ? -0.02 + rnd() * 0.14 : (rnd() - 0.5) * 0.24;
+      const y0 = tierY + yJitter;
       const p0 = new THREE.Vector3(Math.cos(a0) * rStart, y0, Math.sin(a0) * rStart);
-      const dir0 = new THREE.Vector3(Math.cos(a0), -0.04 + rnd() * 0.10, Math.sin(a0)).normalize();
+
+      const pitch0 = k <= 2 ? -0.14 + rnd() * 0.10 : k <= 6 ? -0.04 + rnd() * 0.12 : 0.10 + rnd() * 0.18;
+      const dir0 = new THREE.Vector3(Math.cos(a0), pitch0, Math.sin(a0)).normalize();
       const targetReach = E * (0.94 + 0.12 * rnd()) - rStart;
-      const len0 = Math.max(0.45, targetReach / 0.64);
-      const thick0 = (1.02 + 0.30 * rnd()) * (0.98 - 0.32 * tk);
+      const len0 = Math.max(0.42, targetReach / 0.68);
+      const thick0 = (1.06 + 0.30 * rnd()) * (1.0 - 0.32 * tk);
       const birth0 = tk * 0.88 + rnd() * 0.04;
       blades.push({ p: p0, dir: dir0, len: len0, thick: thick0, birth: birth0 });
 
-      const tip = p0.clone().addScaledVector(dir0, len0 * 0.62);
+      const tip = p0.clone().addScaledVector(dir0, len0 * 0.66);
       boughs.push({ tip, p0, a0, E, t: tk, tier: k, birth: birth0 });
 
-      // Secondary feathered crystal sub-shards creating tiered fir boughs with dark-sky gaps
+      // Feathered lateral crystal sub-blades branching off each primary bough
       const ns = subCount[k];
       for (let sIdx = 0; sIdx < ns; sIdx++) {
-        const f = 0.22 + (sIdx / Math.max(1, ns - 1)) * 0.56 + (rnd() - 0.5) * 0.08;
-        const base = p0.clone().lerp(tip, THREE.MathUtils.clamp(f, 0.16, 0.84));
-        const side = (sIdx % 2 === 0 ? 1 : -1) * (0.30 + rnd() * 0.42);
+        const f = 0.20 + (sIdx / Math.max(1, ns - 1)) * 0.58 + (rnd() - 0.5) * 0.08;
+        const base = p0.clone().lerp(tip, THREE.MathUtils.clamp(f, 0.15, 0.84));
+        const side = (sIdx % 2 === 0 ? 1 : -1) * (0.38 + rnd() * 0.56);
         const a = a0 + side;
-        const pitch = -0.14 + rnd() * 0.40;
+        const pitch = -0.20 + rnd() * 0.56;
         const dSub = jitter(new THREE.Vector3(Math.cos(a), pitch, Math.sin(a)), 0.14);
-        const lenSub = len0 * (0.42 + 0.32 * (1 - f)) * (0.76 + 0.34 * rnd());
+        const lenSub = len0 * (0.44 + 0.32 * (1 - f)) * (0.76 + 0.34 * rnd());
         blades.push({
           p: base, dir: dSub, len: lenSub,
-          thick: thick0 * (0.64 + 0.24 * rnd()),
+          thick: thick0 * (0.68 + 0.24 * rnd()),
           birth: birth0 + 0.015 + f * 0.025,
         });
       }
 
-      // Inner structural facets around the trunk/spine for core refraction depth
+      // Broad crystal cluster leaves fanning up & down along the bough spine for rich interlocking volume
+      const nLeaves = k < 6 ? 4 : 3;
+      for (let lIdx = 0; lIdx < nLeaves; lIdx++) {
+        const f = 0.18 + (lIdx / Math.max(1, nLeaves - 1)) * 0.64 + (rnd() - 0.5) * 0.08;
+        const base = p0.clone().lerp(tip, THREE.MathUtils.clamp(f, 0.16, 0.82));
+        const side = (lIdx % 2 === 0 ? 1 : -1) * (0.28 + rnd() * 0.62);
+        const a = a0 + side;
+        const upOrDown = lIdx % 2 === 0 ? 0.20 + rnd() * 0.35 : -0.25 + rnd() * 0.20;
+        const dLeaf = jitter(new THREE.Vector3(Math.cos(a), upOrDown, Math.sin(a)), 0.16);
+        const lenLeaf = (0.58 + 0.42 * (1 - tk)) * (0.78 + 0.36 * rnd());
+        leaves.push({
+          p: base, dir: dLeaf, len: lenLeaf,
+          thick: (0.86 + 0.30 * rnd()) * (1.02 - 0.28 * tk),
+          birth: birth0 + 0.018 + f * 0.022,
+        });
+      }
+
+      // Inner structural crystal clusters around r = 0.15..0.55 * E
       if (b % 2 === 0) {
-        const ri = E * (0.08 + 0.18 * rnd());
-        const ai = a0 + (rnd() - 0.5) * 0.6;
+        const ri = E * (0.15 + 0.38 * rnd());
+        const ai = a0 + (rnd() - 0.5) * 0.65;
         blades.push({
-          p: new THREE.Vector3(Math.cos(ai) * ri, tierY + 0.16 * rnd(), Math.sin(ai) * ri),
-          dir: jitter(new THREE.Vector3(Math.cos(ai) * 0.7, 0.55, Math.sin(ai) * 0.7), 0.22),
-          len: (0.44 + 0.34 * (1 - tk)) * (0.8 + 0.4 * rnd()),
-          thick: 0.78 + 0.28 * rnd(),
+          p: new THREE.Vector3(Math.cos(ai) * ri, tierY + (rnd() - 0.5) * 0.18, Math.sin(ai) * ri),
+          dir: jitter(new THREE.Vector3(Math.cos(ai) * 0.72, 0.46, Math.sin(ai) * 0.72), 0.24),
+          len: (0.48 + 0.36 * (1 - tk)) * (0.8 + 0.36 * rnd()),
+          thick: 0.84 + 0.28 * rnd(),
           birth: tk * 0.88 + rnd() * 0.03,
         });
       }
     }
 
-    // Extra mid-tier filler blades between primary boughs (still leaving vertical inter-tier gaps)
-    const extraN = Math.round(10 - k * 1.1);
+    // Extra mid-tier filler blades between primary boughs
+    const extraN = Math.round(7 - k * 0.55);
     for (let eIdx = 0; eIdx < extraN; eIdx++) {
-      const a = tierOffset + ((eIdx + 0.5) / extraN) * Math.PI * 2 + (rnd() - 0.5) * 0.18;
-      const rr = E * (0.30 + 0.36 * rnd());
-      const yy = tierY + 0.04 + rnd() * 0.16;
+      const a = tierOffset + ((eIdx + 0.5) / extraN) * Math.PI * 2 + (rnd() - 0.5) * 0.20;
+      const rr = E * (0.28 + 0.36 * rnd());
+      const yy = tierY + (rnd() - 0.5) * 0.18;
       blades.push({
         p: new THREE.Vector3(Math.cos(a) * rr, yy, Math.sin(a) * rr),
-        dir: jitter(new THREE.Vector3(Math.cos(a), 0.06 + rnd() * 0.2, Math.sin(a)), 0.2),
-        len: (0.55 + 0.45 * (1 - tk)) * (0.75 + 0.45 * rnd()),
-        thick: (0.85 + 0.3 * rnd()) * (1 - 0.28 * tk),
+        dir: jitter(new THREE.Vector3(Math.cos(a), 0.04 + rnd() * 0.24, Math.sin(a)), 0.2),
+        len: (0.52 + 0.42 * (1 - tk)) * (0.75 + 0.4 * rnd()),
+        thick: (0.88 + 0.28 * rnd()) * (1 - 0.28 * tk),
         birth: tk * 0.88 + 0.02 + rnd() * 0.03,
       });
     }
   }
 
   // Tightly tapered top crown below star finial (stops cleanly below Y0 + H + 0.06)
-  for (let i = 0; i < 14; i++) {
-    const t = 0.89 + (i / 14) * 0.08;
+  for (let i = 0; i < 16; i++) {
+    const t = 0.90 + (i / 16) * 0.075;
     const a = i * 2.39996;
-    const rr = 0.04 + 0.10 * (1 - (t - 0.89) / 0.08);
+    const rr = 0.035 + 0.10 * (1 - (t - 0.90) / 0.075);
     const y = Math.min(Y0 + t * H, Y0 + H - 0.06);
     blades.push({
       p: new THREE.Vector3(Math.cos(a) * rr, y, Math.sin(a) * rr),
-      dir: jitter(new THREE.Vector3(Math.cos(a) * 0.55, 0.82, Math.sin(a) * 0.55), 0.15),
-      len: 0.38 + 0.24 * rnd(),
-      thick: 0.72 + 0.25 * rnd(),
+      dir: jitter(new THREE.Vector3(Math.cos(a) * 0.52, 0.84, Math.sin(a) * 0.52), 0.14),
+      len: 0.36 + 0.22 * rnd(),
+      thick: 0.78 + 0.24 * rnd(),
       birth: 0.90 + rnd() * 0.05,
     });
   }
 
-  // Cut-crystal diamond gem accents (~110) catching faceted prism glints
-  for (let i = 0; i < 110; i++) {
-    const bg = boughs[Math.floor(rnd() * Math.min(boughs.length, boughs.length))];
-    const f = 0.38 + 0.52 * rnd();
+  // Chunky faceted diamond gem accents (~155) along branch nodes and rims
+  for (let i = 0; i < 155; i++) {
+    const bg = boughs[Math.floor(rnd() * boughs.length)];
+    const f = 0.34 + 0.56 * rnd();
     const gp = bg.p0.clone().lerp(bg.tip, f).add(new THREE.Vector3((rnd() - 0.5) * 0.12, (rnd() - 0.5) * 0.1, (rnd() - 0.5) * 0.12));
     gems.push({
       p: gp,
-      dir: jitter(new THREE.Vector3(Math.cos(bg.a0), 0.25 + rnd() * 0.4, Math.sin(bg.a0)), 0.35),
-      len: (0.72 + 0.55 * rnd()) * (1.05 - 0.35 * bg.t),
-      thick: (0.75 + 0.45 * rnd()) * (1.05 - 0.35 * bg.t),
+      dir: jitter(new THREE.Vector3(Math.cos(bg.a0), 0.22 + rnd() * 0.42, Math.sin(bg.a0)), 0.38),
+      len: (0.76 + 0.54 * rnd()) * (1.04 - 0.32 * bg.t),
+      thick: (0.78 + 0.44 * rnd()) * (1.04 - 0.32 * bg.t),
       birth: bg.birth + 0.02,
     });
   }
 
-  // Dedicated slender needle icicles (~58) hanging from outer boughs (trunk kept completely clear)
-  const icicleBoughs = boughs.filter((b) => b.tier <= 4);
-  for (let i = 0; i < icicleBoughs.length && icicles.length < 58; i++) {
+  // Dedicated slender needle icicles (~62) hanging from outer boughs (trunk kept clear)
+  const icicleBoughs = boughs.filter((b) => b.tier <= 6);
+  for (let i = 0; i < icicleBoughs.length && icicles.length < 62; i++) {
     const bg = icicleBoughs[i];
-    const skip = bg.tier === 0 ? rnd() < 0.15 : bg.tier >= 3 ? rnd() < 0.48 : rnd() < 0.3;
+    const skip = bg.tier === 0 ? rnd() < 0.15 : bg.tier >= 4 ? rnd() < 0.52 : rnd() < 0.34;
     if (skip) continue;
     const f = 0.68 + 0.26 * rnd();
     const anchor = bg.p0.clone().lerp(bg.tip, f);
-    if (Math.hypot(anchor.x, anchor.z) < 0.65) continue;
+    if (Math.hypot(anchor.x, anchor.z) < 0.68) continue;
     const maxLen = Math.max(0.18, anchor.y - 0.14);
-    const len = Math.min((0.46 + 0.38 * rnd()) * (1.05 - 0.5 * bg.t), maxLen);
+    const len = Math.min((0.46 + 0.36 * rnd()) * (1.05 - 0.48 * bg.t), maxLen);
     icicles.push({
       p: anchor,
       dir: new THREE.Vector3((rnd() - 0.5) * 0.04, -1, (rnd() - 0.5) * 0.04).normalize(),
       len,
-      thick: 0.72 + 0.32 * rnd(),
+      thick: 0.74 + 0.32 * rnd(),
       birth: bg.birth + 0.035,
     });
-    // Occasional twin icicle pair on lower major boughs
-    if (bg.tier <= 2 && icicles.length < 58 && rnd() < 0.45) {
+    if (bg.tier <= 2 && icicles.length < 62 && rnd() < 0.42) {
       const f2 = THREE.MathUtils.clamp(f - 0.16, 0.52, 0.9);
       const anchor2 = bg.p0.clone().lerp(bg.tip, f2);
-      if (Math.hypot(anchor2.x, anchor2.z) >= 0.65) {
+      if (Math.hypot(anchor2.x, anchor2.z) >= 0.68) {
         const len2 = Math.min(len * (0.62 + 0.25 * rnd()), Math.max(0.16, anchor2.y - 0.14));
         icicles.push({
           p: anchor2,
           dir: new THREE.Vector3((rnd() - 0.5) * 0.04, -1, (rnd() - 0.5) * 0.04).normalize(),
           len: len2,
-          thick: 0.6 + 0.25 * rnd(),
+          thick: 0.62 + 0.24 * rnd(),
           birth: bg.birth + 0.042,
         });
       }
     }
   }
 
-  return { blades, gems, icicles, boughs };
+  return { blades, leaves, gems, icicles, boughs };
 }
 
-/** Lead-crystal material: midnight-clear interior, razor-sharp ridge highlights & prismatic grazing glints. */
-function makeCrystalMaterial(envMap, uniforms, { instanced = false, back = false, solidTint = false } = {}) {
+/** Build 2 helical draped fairy-light strands + 12 inner branch-hung runs anchored to real boughs. */
+function buildFairyStrands(boughs) {
+  const strands = [];
+  const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+
+  // 2 continuous helical catenary garlands tucked inside outer-mid branch tips (r ~ 0.66..0.86 * E)
+  const steps = 28;
+  const turns = 4.8;
+  for (let g = 0; g < 2; g++) {
+    const anchors = [];
+    for (let s = 0; s < steps; s++) {
+      const frac = s / (steps - 1);
+      const t = 0.05 + frac * 0.83;
+      const ang = g * Math.PI + frac * turns * Math.PI * 2;
+      const E = envelope(t, 0.2);
+      let best = null, bestScore = Infinity;
+      for (const bg of boughs) {
+        if (Math.abs(bg.t - t) > 0.12) continue;
+        const sc = Math.abs(angleDiff(bg.a0, ang)) + Math.abs(bg.t - t) * 4.5;
+        if (sc < bestScore) { bestScore = sc; best = bg; }
+      }
+      let pt;
+      if (best && Math.abs(angleDiff(best.a0, ang)) < 0.42) {
+        pt = best.p0.clone().lerp(best.tip, 0.66 + 0.20 * rnd());
+        pt.y -= 0.035;
+      } else {
+        const rr = E * (0.68 + 0.16 * rnd());
+        pt = new THREE.Vector3(Math.cos(ang) * rr, Y0 + t * H - 0.035, Math.sin(ang) * rr);
+      }
+      anchors.push({ p: pt, t });
+    }
+
+    const poly = [];
+    for (let i = 0; i < anchors.length - 1; i++) {
+      const A = anchors[i], B = anchors[i + 1];
+      const tMid = (A.t + B.t) * 0.5;
+      const sag = 0.10 + 0.08 * (1 - tMid);
+      const sub = 6;
+      for (let m = 0; m < sub; m++) {
+        if (i > 0 && m === 0) continue;
+        const u = m / (sub - 1);
+        const p = A.p.clone().lerp(B.p, u);
+        p.y -= sag * Math.sin(u * Math.PI);
+        poly.push({ p, t: THREE.MathUtils.lerp(A.t, B.t, u) });
+      }
+    }
+    strands.push({ poly, spacing: 0.26 });
+  }
+
+  // ~12 short inner branch-underside light runs hanging directly beneath lower/mid boughs
+  const candBoughs = boughs.filter((b) => b.tier <= 6);
+  const picked = [];
+  for (let i = 0; i < 12 && candBoughs.length > 0; i++) {
+    const targetT = (i / 12) * 0.65;
+    const targetAng = i * 2.39996;
+    let best = null, bestScore = Infinity;
+    for (const bg of candBoughs) {
+      if (picked.includes(bg)) continue;
+      const sc = Math.abs(angleDiff(bg.a0, targetAng)) + Math.abs(bg.t - targetT) * 3.5;
+      if (sc < bestScore) { bestScore = sc; best = bg; }
+    }
+    if (!best) break;
+    picked.push(best);
+    const pA = best.p0.clone().lerp(best.tip, 0.44); pA.y -= 0.03;
+    const pB = best.p0.clone().lerp(best.tip, 0.84); pB.y -= 0.04;
+    const poly = [];
+    const sag = 0.035 + 0.03 * (1 - best.t);
+    for (let m = 0; m < 5; m++) {
+      const u = m / 4;
+      const p = pA.clone().lerp(pB, u);
+      p.y -= sag * Math.sin(u * Math.PI);
+      poly.push({ p, t: best.t + u * 0.03 });
+    }
+    strands.push({ poly, spacing: 0.21 });
+  }
+
+  // Sample rhythmic bulb attachment points (~225 bulbs total) along the strands
+  const bulbs = [];
+  for (const st of strands) {
+    const { poly, spacing } = st;
+    let carry = spacing * 0.35;
+    for (let i = 0; i < poly.length - 1; i++) {
+      const A = poly[i], B = poly[i + 1];
+      const segLen = A.p.distanceTo(B.p);
+      if (segLen < 1e-4) continue;
+      let d = carry;
+      while (d <= segLen) {
+        const u = d / segLen;
+        const p = A.p.clone().lerp(B.p, u);
+        const t = THREE.MathUtils.lerp(A.t, B.t, u);
+        bulbs.push({ p, birth: t * 0.88 + 0.03, r: rnd() });
+        d += spacing;
+      }
+      carry = d - segLen;
+    }
+  }
+
+  return { strands, bulbs };
+}
+
+/** Merge strand polylines into one smooth thin tube BufferGeometry with per-vertex aBirth. */
+function buildWireGeometry(strands, radius = 0.0065, radialSegs = 4) {
+  const positions = [], normals = [], births = [], indices = [];
+  const tan = new THREE.Vector3(), nrm = new THREE.Vector3(), bin = new THREE.Vector3();
+  const prevTan = new THREE.Vector3(), rotQ = new THREE.Quaternion(), worldUp = new THREE.Vector3(0, 1, 0), altAxis = new THREE.Vector3(1, 0, 0);
+  const vPos = new THREE.Vector3(), vNrm = new THREE.Vector3();
+  let vOffset = 0;
+
+  for (const { poly } of strands) {
+    if (poly.length < 2) continue;
+    for (let i = 0; i < poly.length; i++) {
+      const prev = poly[Math.max(0, i - 1)].p;
+      const next = poly[Math.min(poly.length - 1, i + 1)].p;
+      tan.subVectors(next, prev).normalize();
+      if (i === 0) {
+        const ref = Math.abs(tan.dot(worldUp)) > 0.9 ? altAxis : worldUp;
+        nrm.crossVectors(tan, ref).normalize();
+      } else {
+        rotQ.setFromUnitVectors(prevTan, tan);
+        nrm.applyQuaternion(rotQ).normalize();
+      }
+      bin.crossVectors(tan, nrm).normalize();
+      prevTan.copy(tan);
+
+      const center = poly[i].p;
+      const birth = poly[i].t * 0.88 + 0.02;
+      for (let j = 0; j < radialSegs; j++) {
+        const ang = (j / radialSegs) * Math.PI * 2;
+        const cs = Math.cos(ang), sn = Math.sin(ang);
+        vNrm.copy(nrm).multiplyScalar(cs).addScaledVector(bin, sn).normalize();
+        vPos.copy(center).addScaledVector(vNrm, radius);
+        positions.push(vPos.x, vPos.y, vPos.z);
+        normals.push(vNrm.x, vNrm.y, vNrm.z);
+        births.push(birth);
+      }
+    }
+    for (let i = 0; i < poly.length - 1; i++) {
+      const r0 = vOffset + i * radialSegs;
+      const r1 = vOffset + (i + 1) * radialSegs;
+      for (let j = 0; j < radialSegs; j++) {
+        const jn = (j + 1) % radialSegs;
+        indices.push(r0 + j, r1 + j, r1 + jn);
+        indices.push(r0 + j, r1 + jn, r0 + jn);
+      }
+    }
+    vOffset += poly.length * radialSegs;
+  }
+
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  g.setAttribute('aBirth', new THREE.Float32BufferAttribute(births, 1));
+  g.setIndex(indices);
+  return g;
+}
+
+/**
+ * Solid, weighty Swarovski lead-crystal material with RGB chromatic refraction,
+ * simulated internal TIR facet bounce, crisp bevel ridge sparkle, and solid depth write.
+ */
+function makeCrystalMaterial(envMap, uniforms, { instanced = false, opacity = 0.78, solidTint = false } = {}) {
   const mat = new THREE.MeshPhysicalMaterial({
-    color: back ? 0x0a1c3c : (solidTint ? 0x091a3a : 0x020612),
+    color: 0x0b1a36,
     metalness: 0.0,
-    roughness: back ? 0.05 : 0.02,
-    ior: 1.85,
+    roughness: 0.024,
+    ior: 1.9,
     specularIntensity: 1.0,
     specularColor: new THREE.Color(0xffffff),
-    clearcoat: back ? 0.35 : 1.0,
+    clearcoat: 1.0,
     clearcoatRoughness: 0.02,
     envMap,
-    envMapIntensity: back ? 1.25 : 1.75,
+    envMapIntensity: 2.2,
     flatShading: true,
     transparent: true,
-    opacity: back ? (solidTint ? 0.34 : 0.24) : (solidTint ? 0.28 : 0.22),
-    depthWrite: false,
-    side: back ? THREE.BackSide : THREE.FrontSide,
-    blending: THREE.CustomBlending,
-    blendEquation: THREE.AddEquation,
-    blendSrc: THREE.OneFactor,
-    blendDst: THREE.OneMinusSrcAlphaFactor,
-    blendEquationAlpha: THREE.AddEquation,
-    blendSrcAlpha: THREE.ZeroFactor,
-    blendDstAlpha: THREE.OneFactor,
+    opacity,
+    depthWrite: true,
+    side: THREE.FrontSide,
+    blending: THREE.NormalBlending,
   });
 
   mat.onBeforeCompile = (shader) => {
@@ -282,7 +454,7 @@ function makeCrystalMaterial(envMap, uniforms, { instanced = false, back = false
     if (instanced) {
       vs = vs
         .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-          vInner = exp(-length(instanceMatrix[3].xz) * 0.95);
+          vInner = exp(-length(instanceMatrix[3].xz) * 0.9);
           vSeed = fract(sin(dot(instanceMatrix[3].xyz, vec3(12.9898, 78.233, 37.719))) * 43758.5453);`)
         .replace('#include <begin_vertex>', `vec3 transformed = vec3(position);
           vLocalP = transformed;
@@ -302,20 +474,14 @@ function makeCrystalMaterial(envMap, uniforms, { instanced = false, back = false
     }
     shader.vertexShader = vs;
 
-    const fsExtra = back
+    const trunkExtra = solidTint
       ? `
-          float band = 0.5 + 0.5 * sin(vLocalP.x * 24.0 + vLocalP.z * 18.0 + ndv * 4.0);
-          vec3 coolRefract = mix(vec3(0.24, 0.52, 0.94), vec3(0.95, 0.85, 0.65), band * (0.35 + 0.65 * uWarm));
-          totalEmissiveRadiance += edgeCol * edge * (0.20 + 0.34 * fres)
-            + coolRefract * fres * (0.14 + 0.18 * band)
-            + vec3(1.0, 0.72, 0.36) * uWarm * 0.12 * (1.0 - smoothstep(-0.6, 0.4, vLocalP.y));
+          float band = 0.5 + 0.5 * sin(vLocalP.x * 22.0 + vLocalP.z * 16.0 + ndv * 3.5);
+          vec3 trunkBand = mix(vec3(0.32, 0.58, 0.96), vec3(1.0, 0.86, 0.62), band * (0.25 + 0.75 * uWarm));
+          totalEmissiveRadiance += trunkBand * (0.10 + 0.22 * fres) * band
+            + vec3(1.0, 0.76, 0.40) * uWarm * 0.16 * (1.0 - smoothstep(-0.55, 0.35, vLocalP.y));
         `
-      : `
-          totalEmissiveRadiance += edgeCol * edge * (0.11 + 0.28 * fres + 0.12 * uWarm * vInner)
-            + vec3(0.68, 0.84, 1.0) * fres * 0.12
-            + vec3(1.0, 0.66, 0.28) * uWarm * (0.02 + 0.16 * vInner) * (0.25 + 0.75 * fres)
-            + vec3(0.6, 0.88, 1.0) * exp(-max(vAge, 0.0) * 1.5) * 0.28;
-        `;
+      : '';
 
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -324,20 +490,44 @@ function makeCrystalMaterial(envMap, uniforms, { instanced = false, back = false
         varying float vAge; varying float vInner; varying float vSeed; varying vec3 vLocalP;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         {
-          float ndv = abs(dot(normalize(normal), normalize(vViewPosition)));
-          float fres = pow(1.0 - ndv, 2.4);
+          vec3 Nv = normalize(normal);
+          vec3 Vv = normalize(vViewPosition);
+          if (dot(Nv, Vv) < 0.0) Nv = -Nv;
+          float ndv = clamp(dot(Nv, Vv), 0.0, 1.0);
+          float fres = pow(1.0 - ndv, 2.3);
           vec3 fwB = fwidth(vBary);
           vec3 a3 = smoothstep(vec3(0.0), max(fwB * 1.15, vec3(1e-5)), vBary);
           vec3 masked = mix(vec3(1.0), a3, vEdgeMask);
           float edge = 1.0 - min(masked.x, min(masked.y, masked.z));
           vec3 prism = 0.5 + 0.5 * cos(6.28318 * (ndv * 1.3 + vSeed + vec3(0.0, 0.33, 0.67)));
-          vec3 edgeCol = mix(vec3(0.92, 0.96, 1.0), mix(vec3(1.0), prism, 0.45), fres);
-          diffuseColor.a = clamp(diffuseColor.a + fres * 0.42 + edge * 0.24, 0.0, 0.86);
-          diffuseColor.rgb *= diffuseColor.a;
-          ${fsExtra}
+          vec3 edgeCol = mix(vec3(0.95, 0.98, 1.0), mix(vec3(1.0), prism, 0.45), fres);
+
+          vec3 crystalInterior = vec3(0.08, 0.16, 0.32);
+          #ifdef ENVMAP_TYPE_PMREM
+            vec3 rR = transformDirectionByInverseViewMatrix(refract(-Vv, Nv, 0.625), viewMatrix);
+            vec3 rG = transformDirectionByInverseViewMatrix(refract(-Vv, Nv, 0.605), viewMatrix);
+            vec3 rB = transformDirectionByInverseViewMatrix(refract(-Vv, Nv, 0.585), viewMatrix);
+            float lodR = roughnessToMip(0.10);
+            vec3 refrCol = vec3(
+              textureLod(envMap, envMapRotation * rR, lodR).r,
+              textureLod(envMap, envMapRotation * rG, lodR).g,
+              textureLod(envMap, envMapRotation * rB, lodR).b
+            );
+            vec3 backN = normalize(-Nv + vec3(0.45 * sin(vSeed * 6.2831), 0.28 * cos(vSeed * 9.42), 0.45 * cos(vSeed * 6.2831)));
+            vec3 tirW = transformDirectionByInverseViewMatrix(reflect(refract(-Vv, Nv, 0.605), backN), viewMatrix);
+            vec3 tirCol = textureLod(envMap, envMapRotation * tirW, roughnessToMip(0.05)).rgb;
+            crystalInterior = refrCol * 0.65 + tirCol * 0.46 + vec3(0.06, 0.12, 0.24) * (0.35 + 0.65 * ndv);
+          #endif
+
+          diffuseColor.a = clamp(diffuseColor.a + fres * 0.16 + edge * 0.14, 0.66, 0.96);
+          totalEmissiveRadiance += crystalInterior
+            + edgeCol * edge * (0.32 + 0.58 * fres)
+            + vec3(1.0, 0.74, 0.36) * uWarm * (0.06 + 0.28 * vInner) * (0.45 + 0.55 * fres)
+            + vec3(0.65, 0.90, 1.0) * exp(-max(vAge, 0.0) * 1.5) * 0.30;
+          ${trunkExtra}
         }`);
   };
-  mat.customProgramCacheKey = () => `crystal-v6-${instanced ? 'i' : 's'}-${back ? 'b' : 'f'}-${solidTint ? 't' : 'n'}`;
+  mat.customProgramCacheKey = () => `crystal-solid-v8-${instanced ? 'i' : 's'}-${solidTint ? 't' : 'n'}-${Math.round(opacity * 100)}`;
   return mat;
 }
 
@@ -347,24 +537,33 @@ export function createTree(envMap) {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), roll = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0), down = new THREE.Vector3(0, -1, 0), s = new THREE.Vector3(), v = new THREE.Vector3();
 
-  /* ---------- crystal blades, diamond gems & slender icicles ---------- */
+  /* ---------- broad crystal blades, foliage cluster leaves, diamond gems & slender icicles ---------- */
   const bladeGeo = new THREE.LatheGeometry([
-    new THREE.Vector2(0, -0.04),
-    new THREE.Vector2(0.062, 0.0),
-    new THREE.Vector2(0.052, 0.34),
-    new THREE.Vector2(0.032, 0.50),
-    new THREE.Vector2(0, 0.64),
+    new THREE.Vector2(0, -0.05),
+    new THREE.Vector2(0.082, 0.0),
+    new THREE.Vector2(0.070, 0.34),
+    new THREE.Vector2(0.044, 0.52),
+    new THREE.Vector2(0, 0.68),
   ], 6);
-  bladeGeo.scale(1.05, 1, 0.68);
+  bladeGeo.scale(1.20, 1.0, 0.72);
   const bladeEdgeGeo = addCrystalEdges(bladeGeo, 16);
 
-  const gemGeo = new THREE.LatheGeometry([
-    new THREE.Vector2(0, -0.16),
-    new THREE.Vector2(0.11, -0.04),
-    new THREE.Vector2(0.11, 0.04),
-    new THREE.Vector2(0, 0.16),
+  const leafGeo = new THREE.LatheGeometry([
+    new THREE.Vector2(0, -0.04),
+    new THREE.Vector2(0.095, 0.08),
+    new THREE.Vector2(0.076, 0.28),
+    new THREE.Vector2(0, 0.46),
   ], 6);
-  gemGeo.scale(1.0, 1.15, 0.85);
+  leafGeo.scale(1.30, 1.0, 0.56);
+  const leafEdgeGeo = addCrystalEdges(leafGeo, 16);
+
+  const gemGeo = new THREE.LatheGeometry([
+    new THREE.Vector2(0, -0.17),
+    new THREE.Vector2(0.125, -0.045),
+    new THREE.Vector2(0.125, 0.045),
+    new THREE.Vector2(0, 0.17),
+  ], 6);
+  gemGeo.scale(1.05, 1.15, 0.88);
   const gemEdgeGeo = addCrystalEdges(gemGeo, 16);
 
   const icicleGeo = new THREE.LatheGeometry([
@@ -377,8 +576,8 @@ export function createTree(envMap) {
   ], 6);
   const icicleEdgeGeo = addCrystalEdges(icicleGeo, 16);
 
-  const instMat = makeCrystalMaterial(envMap, uniforms, { instanced: true, back: false });
-  const { blades, gems, icicles, boughs } = buildArchitecture();
+  const instMat = makeCrystalMaterial(envMap, uniforms, { instanced: true, opacity: 0.78 });
+  const { blades, leaves, gems, icicles, boughs } = buildArchitecture();
 
   const buildInstanced = (edgeGeo, items) => {
     const n = Math.max(1, items.length);
@@ -400,56 +599,79 @@ export function createTree(envMap) {
     return im;
   };
   buildInstanced(bladeEdgeGeo, blades);
+  buildInstanced(leafEdgeGeo, leaves);
   buildInstanced(gemEdgeGeo, gems);
   buildInstanced(icicleEdgeGeo, icicles);
 
-  /* ---------- prominent clear hexagonal crystal trunk ---------- */
-  const frontMat = makeCrystalMaterial(envMap, uniforms, { instanced: false, back: false });
-  const backMat = makeCrystalMaterial(envMap, uniforms, { instanced: false, back: true });
-  const trunkFrontMat = makeCrystalMaterial(envMap, uniforms, { instanced: false, back: false, solidTint: true });
-  const trunkBackMat = makeCrystalMaterial(envMap, uniforms, { instanced: false, back: true, solidTint: true });
-  const trunkEdgeGeo = addCrystalEdges(new THREE.CylinderGeometry(0.18, 0.34, 1.08, 6, 1), 20);
-  const trunkGroup = new THREE.Group();
-  trunkGroup.position.y = 0.52;
-  const trunkBack = new THREE.Mesh(trunkEdgeGeo, trunkBackMat); trunkBack.renderOrder = 2;
-  const trunkFront = new THREE.Mesh(trunkEdgeGeo, trunkFrontMat); trunkFront.renderOrder = 3;
-  trunkGroup.add(trunkBack, trunkFront);
-  trunkGroup.visible = false;
-  group.add(trunkGroup);
+  /* ---------- solid hexagonal crystal trunk ---------- */
+  const trunkMat = makeCrystalMaterial(envMap, uniforms, { instanced: false, opacity: 0.82, solidTint: true });
+  const trunkEdgeGeo = addCrystalEdges(new THREE.CylinderGeometry(0.19, 0.35, 1.08, 6, 1), 20);
+  const trunk = new THREE.Mesh(trunkEdgeGeo, trunkMat);
+  trunk.position.y = 0.52;
+  trunk.renderOrder = 3;
+  trunk.visible = false;
+  group.add(trunk);
 
-  /* ---------- crisp jewel-like warm fairy lights inside branch corridors ---------- */
-  const FL = 720;
-  const fl = [];
-  for (let i = 0; i < FL; i++) {
-    const u = (i + 0.5) / FL;
-    const t = Math.min(0.94, (1 - Math.sqrt(1 - u)) * 0.94);
-    const tier = Math.min(TIERS - 1, Math.floor(t * TIERS));
-    const phase = t * TIERS - tier;
-    const E = envelope(t, phase * 0.85);
-    const a = i * 2.39996 + (rnd() - 0.5) * 0.55;
-    const rr = E * (0.08 + 0.72 * Math.pow(rnd(), 0.85));
-    fl.push({
-      p: new THREE.Vector3(Math.cos(a) * rr, Y0 + t * H + (rnd() - 0.5) * 0.09, Math.sin(a) * rr),
-      birth: t * 0.88 + 0.03,
-      r: 0.015 + rnd() * 0.010,
-    });
-  }
-  const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }), FL);
-  const warmA = new THREE.Color().setRGB(2.8, 1.85, 0.72), warmB = new THREE.Color().setRGB(2.6, 1.45, 0.42);
-  fl.forEach((b, i) => { bulbs.setColorAt(i, rnd() < 0.72 ? warmA : warmB); m4.makeScale(0, 0, 0); bulbs.setMatrixAt(i, m4); });
+  /* ---------- draped fairy-light strands & hanging teardrop bulbs ---------- */
+  const { strands, bulbs: fl } = buildFairyStrands(boughs);
+  const FL = fl.length;
+
+  const wireGeo = buildWireGeometry(strands, 0.0065, 4);
+  const wireMat = new THREE.MeshStandardMaterial({
+    color: 0x866734, metalness: 0.85, roughness: 0.32, envMap, envMapIntensity: 1.6, emissive: 0x3e270a, emissiveIntensity: 0.45,
+  });
+  wireMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uGrow = uniforms.uGrow;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aBirth;\nvarying float vBirth;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBirth = aBirth;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uGrow;\nvarying float vBirth;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vBirth > uGrow) discard;');
+  };
+  wireMat.customProgramCacheKey = () => 'fairy-wire-v1';
+  const wireMesh = new THREE.Mesh(wireGeo, wireMat);
+  wireMesh.frustumCulled = false;
+  wireMesh.renderOrder = 1;
+  group.add(wireMesh);
+
+  const socketGeo = new THREE.CylinderGeometry(0.009, 0.012, 0.017, 6);
+  socketGeo.translate(0, -0.0085, 0);
+  const sockets = new THREE.InstancedMesh(socketGeo, new THREE.MeshStandardMaterial({
+    color: 0xc2984e, metalness: 0.9, roughness: 0.25, envMap, envMapIntensity: 1.8, emissive: 0x3a2408, emissiveIntensity: 0.35,
+  }), FL);
+  sockets.frustumCulled = false;
+  sockets.renderOrder = 1;
+  group.add(sockets);
+
+  const bulbGeo = new THREE.LatheGeometry([
+    new THREE.Vector2(0, 0),
+    new THREE.Vector2(0.012, -0.007),
+    new THREE.Vector2(0.020, -0.021),
+    new THREE.Vector2(0.016, -0.034),
+    new THREE.Vector2(0, -0.043),
+  ], 8);
+  const bulbs = new THREE.InstancedMesh(bulbGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), FL);
+  const warmA = new THREE.Color().setRGB(2.3, 1.52, 0.56), warmB = new THREE.Color().setRGB(2.15, 1.32, 0.42);
+  fl.forEach((b, i) => {
+    bulbs.setColorAt(i, rnd() < 0.72 ? warmA : warmB);
+    m4.makeScale(0, 0, 0);
+    bulbs.setMatrixAt(i, m4);
+    sockets.setMatrixAt(i, m4);
+  });
   bulbs.frustumCulled = false;
   bulbs.renderOrder = 1;
   group.add(bulbs);
 
   const hpos = new Float32Array(FL * 3), hb = new Float32Array(FL), hr = new Float32Array(FL);
-  fl.forEach((b, i) => { hpos.set([b.p.x, b.p.y, b.p.z], i * 3); hb[i] = b.birth; hr[i] = rnd(); });
+  fl.forEach((b, i) => { hpos.set([b.p.x, b.p.y - 0.032, b.p.z], i * 3); hb[i] = b.birth; hr[i] = b.r; });
   const hgeo = new THREE.BufferGeometry();
   hgeo.setAttribute('position', new THREE.BufferAttribute(hpos, 3));
   hgeo.setAttribute('aBirth', new THREE.BufferAttribute(hb, 1));
   hgeo.setAttribute('aRnd', new THREE.BufferAttribute(hr, 1));
-  const haloU = { uGrow: uniforms.uGrow, uTime: uniforms.uTime, uPR: { value: 1 }, uInt: { value: 0.7 } };
+  const haloU = { uGrow: uniforms.uGrow, uTime: uniforms.uTime, uPR: { value: 1 }, uInt: { value: 0.6 } };
   const halo = new THREE.Points(hgeo, new THREE.ShaderMaterial({
-    uniforms: haloU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: haloU, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending,
     vertexShader: /* glsl */ `
       attribute float aBirth; attribute float aRnd;
       uniform float uGrow, uTime, uPR, uInt; varying float vA;
@@ -457,15 +679,15 @@ export function createTree(envMap) {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mv;
         float on = smoothstep(aBirth, aBirth + 0.03, uGrow);
-        gl_PointSize = clamp((3.6 + aRnd * 2.4) * uPR * (11.5 / max(-mv.z, 0.5)) * on, 0.0, 32.0);
-        vA = on * uInt * (0.72 + 0.28 * sin(uTime * (1.2 + aRnd * 1.4) + aRnd * 40.0));
+        gl_PointSize = clamp((3.4 + aRnd * 1.6) * uPR * (11.5 / max(-mv.z, 0.5)) * on, 0.0, 28.0);
+        vA = on * uInt * (0.76 + 0.24 * sin(uTime * (1.2 + aRnd * 1.3) + aRnd * 40.0));
       }`,
     fragmentShader: /* glsl */ `
       varying float vA;
       void main(){
         float d = length(gl_PointCoord - 0.5) * 2.0;
-        float g = 0.85 * exp(-d * d * 12.0) + 0.22 * exp(-d * d * 3.0);
-        gl_FragColor = vec4(vec3(1.0, 0.72, 0.32) * g * 0.78, g * vA);
+        float g = 0.85 * exp(-d * d * 13.0) + 0.16 * exp(-d * d * 3.0);
+        gl_FragColor = vec4(vec3(1.0, 0.72, 0.34) * g * 0.82, g * vA);
       }`,
   }));
   halo.frustumCulled = false;
@@ -474,12 +696,11 @@ export function createTree(envMap) {
 
   /* ---------- crisp hanging gold & pearl baubles ---------- */
   const anchors = [];
-  const tipCands = boughs.filter((b) => b.tier >= 1 && b.tier <= 5).map((b) => ({
-    tip: b.p0.clone().lerp(b.tip, 0.78 + rnd() * 0.16),
+  const tipCands = boughs.filter((b) => b.tier >= 1 && b.tier <= 7).map((b) => ({
+    tip: b.p0.clone().lerp(b.tip, 0.82 + rnd() * 0.14),
     t: b.t,
     a: b.a0,
   }));
-  // Stratified selection across azimuth wedges so ornaments distribute evenly on all sides
   for (let pass = 0; pass < 3 && anchors.length < 22; pass++) {
     for (let w = 0; w < 8 && anchors.length < 22; w++) {
       const aMin = (w / 8) * Math.PI * 2, aMax = ((w + 1) / 8) * Math.PI * 2;
@@ -534,29 +755,29 @@ export function createTree(envMap) {
   const inner2 = new THREE.PointLight(0xffcc88, 0, 6, 1.3); inner2.position.set(0, 4.5, 0);
   group.add(inner1, inner2);
 
-  /* ---------- 3D beveled crystal star on tapered crystal finial ---------- */
+  /* ---------- solid 3D beveled crystal star on tapered crystal finial ---------- */
   const starGroup = new THREE.Group();
   starGroup.position.set(0, Y0 + H + 0.56, 0);
   starGroup.visible = false;
   group.add(starGroup);
 
-  const finialEdgeGeo = addCrystalEdges(new THREE.CylinderGeometry(0.042, 0.125, 0.44, 6, 1), 20);
-  const finialBack = new THREE.Mesh(finialEdgeGeo, backMat); finialBack.position.y = -0.36; finialBack.renderOrder = 2;
-  const finialFront = new THREE.Mesh(finialEdgeGeo, frontMat); finialFront.position.y = -0.36; finialFront.renderOrder = 3;
-  starGroup.add(finialBack, finialFront);
+  const finialMat = makeCrystalMaterial(envMap, uniforms, { instanced: false, opacity: 0.80 });
+  const finialEdgeGeo = addCrystalEdges(new THREE.CylinderGeometry(0.044, 0.125, 0.44, 6, 1), 20);
+  const finial = new THREE.Mesh(finialEdgeGeo, finialMat);
+  finial.position.y = -0.36;
+  finial.renderOrder = 3;
+  starGroup.add(finial);
 
-  const starEdgeGeo = buildStarGeometry();
-  const starHolder = new THREE.Group();
-  const starBack = new THREE.Mesh(starEdgeGeo, backMat); starBack.renderOrder = 3;
-  const starFront = new THREE.Mesh(starEdgeGeo, frontMat); starFront.renderOrder = 4;
-  starHolder.add(starBack, starFront);
-  starGroup.add(starHolder);
+  const starMat = makeCrystalMaterial(envMap, uniforms, { instanced: false, opacity: 0.72 });
+  const star = new THREE.Mesh(buildStarGeometry(), starMat);
+  star.renderOrder = 4;
+  starGroup.add(star);
 
   const glowT = glowTexture(), raysT = raysTexture(), streakT = streakTexture();
   const spr = (map, hex, k) => {
     const m = new THREE.SpriteMaterial({ map, color: new THREE.Color(hex).multiplyScalar(k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, opacity: 0 });
     const sp = new THREE.Sprite(m);
-    sp.renderOrder = 4;
+    sp.renderOrder = 5;
     starGroup.add(sp);
     return sp;
   };
@@ -573,14 +794,21 @@ export function createTree(envMap) {
     uniforms.uTime.value = time;
     uniforms.uGrow.value = st.grow;
     uniforms.uWarm.value = 0.25 * st.grow + 0.75 * st.glow;
-    haloU.uInt.value = 0.58 + 0.42 * st.glow;
+    haloU.uInt.value = 0.45 + 0.35 * st.glow;
 
     const tkScale = growScale(st.grow, 0.0, 0.06);
-    trunkGroup.visible = tkScale > 0.001;
-    if (trunkGroup.visible) trunkGroup.scale.setScalar(tkScale);
+    trunk.visible = tkScale > 0.001;
+    if (trunk.visible) trunk.scale.setScalar(tkScale);
 
     if (Math.abs(st.grow - lastGrow) > 1e-4) {
-      fl.forEach((b, i) => { const k = growScale(st.grow, b.birth, 0.03) * b.r; m4.makeScale(k, k, k).setPosition(b.p); bulbs.setMatrixAt(i, m4); });
+      fl.forEach((b, i) => {
+        const k = growScale(st.grow, b.birth, 0.03);
+        m4.makeScale(k, k, k).setPosition(b.p);
+        sockets.setMatrixAt(i, m4);
+        m4.makeScale(k, k, k).setPosition(b.p.x, b.p.y - 0.013 * k, b.p.z);
+        bulbs.setMatrixAt(i, m4);
+      });
+      sockets.instanceMatrix.needsUpdate = true;
       bulbs.instanceMatrix.needsUpdate = true;
       lastGrow = st.grow;
     }
@@ -592,10 +820,9 @@ export function createTree(envMap) {
     const sg = st.star >= 1 ? 1 : Math.max(0, easeOutBack(st.star));
     starGroup.visible = st.star > 0.001 && sg > 0.001;
     if (starGroup.visible) {
-      starHolder.scale.setScalar(sg);
-      finialBack.scale.setScalar(sg);
-      finialFront.scale.setScalar(sg);
-      starHolder.rotation.y = Math.sin(time * 0.45) * 0.36;
+      star.scale.setScalar(sg);
+      finial.scale.setScalar(sg);
+      star.rotation.y = Math.sin(time * 0.45) * 0.36;
       core.material.opacity = st.ignite * 0.85 + st.star * 0.18;
       core.scale.setScalar(0.54 * (1 + 0.04 * Math.sin(time * 1.6)));
       haloS.material.opacity = st.ignite * 0.18;

@@ -35,38 +35,38 @@ scene.add(camera);
 
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new THREE.Scene();
-envScene.background = new THREE.Color(0x020612);
+envScene.background = new THREE.Color(0x0c1b38);
 const panel = (hex, k, x, y, z, w, h) => {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), side: THREE.DoubleSide }));
   m.position.set(x, y, z); m.lookAt(0, 0, 0); envScene.add(m);
 };
-// high-contrast studio of narrow crisp strips & pinpoints: deep midnight darks vs pure white facets
-panel(0xffffff, 3.4, 0, 9.5, 0, 3.6, 0.45);
-panel(0xffffff, 3.2, -2.2, 9.0, 2.5, 0.45, 3.2);
-for (let i = 0; i < 12; i++) {
-  const a = (i / 12) * Math.PI * 2 + (i % 2 ? 0.14 : -0.1);
-  const el = -0.1 + ((i * 7) % 12) / 11 * 1.15;
-  const d = 8.5, x = Math.cos(a) * Math.cos(el) * d, y = Math.sin(el) * d, z = Math.sin(a) * Math.cos(el) * d;
-  panel(i % 3 === 0 ? 0xd8ecff : 0xffffff, 1.8 + (i % 5) * 0.42, x, y, z, 0.22 + (i % 3) * 0.16, 0.26 + (i % 4) * 0.12);
+// bright high-contrast crystal studio (~45% lit facets) so solid cut crystal gleams silver-white, ice & gold
+panel(0xffffff, 4.2, 0, 9.5, 0, 4.5, 1.1);
+panel(0xffffff, 3.8, -2.5, 8.8, 2.8, 1.1, 4.0);
+for (let i = 0; i < 16; i++) {
+  const a = (i / 16) * Math.PI * 2 + (i % 2 ? 0.14 : -0.1);
+  const el = -0.15 + ((i * 7) % 16) / 15 * 1.3;
+  const d = 8.4, x = Math.cos(a) * Math.cos(el) * d, y = Math.sin(el) * d, z = Math.sin(a) * Math.cos(el) * d;
+  panel(i % 3 === 0 ? 0xe0eeff : 0xffffff, 2.4 + (i % 5) * 0.4, x, y, z, 0.55 + (i % 4) * 0.24, 0.45 + (i % 3) * 0.35);
 }
-panel(0x5eecc0, 1.4, -5.5, 6.2, -5.2, 2.2, 0.7);
-panel(0x8c82ff, 1.4, 5.5, 6.8, -4.8, 2.2, 0.7);
-for (let i = 0; i < 4; i++) {
-  const a = (i / 4) * Math.PI * 2 + 0.35;
-  panel(0xffba60, 2.2, Math.cos(a) * 8.0, 0.4 + (i % 2) * 1.6, Math.sin(a) * 8.0, 0.32, 1.1);
+panel(0x66eec6, 1.8, -5.5, 6.2, -5.2, 2.5, 0.85);
+panel(0x90a4ff, 1.8, 5.5, 6.8, -4.8, 2.5, 0.85);
+for (let i = 0; i < 6; i++) {
+  const a = (i / 6) * Math.PI * 2 + 0.32;
+  panel(0xffca7a, 2.4 + (i % 3) * 0.4, Math.cos(a) * 8.0, -0.1 + (i % 3) * 1.2, Math.sin(a) * 8.0, 0.48, 1.25);
 }
 for (let i = 0; i < 4; i++) {
   const a = (i / 4) * Math.PI * 2;
-  panel(0xd0e0ff, 0.95, Math.cos(a) * 5.2, -4.2, Math.sin(a) * 5.2, 4.0, 2.5);
+  panel(0xdce8ff, 1.65, Math.cos(a) * 5.2, -4.0, Math.sin(a) * 5.2, 5.2, 3.2);
 }
 const envMap = pmrem.fromScene(envScene, 0.008).texture;
 scene.environment = envMap;
 
-scene.add(new THREE.HemisphereLight(0x6890d8, 0x3a4868, 0.25));
-const moon = new THREE.DirectionalLight(0xc4dcff, 1.15);
+scene.add(new THREE.HemisphereLight(0x78a0e6, 0x3f5074, 0.35));
+const moon = new THREE.DirectionalLight(0xc8e0ff, 1.25);
 moon.position.set(-5, 9, -4);
 scene.add(moon);
-const key = new THREE.DirectionalLight(0xfff6ea, 0.85);
+const key = new THREE.DirectionalLight(0xfff6ea, 0.95);
 key.position.set(5, 7, 10);
 scene.add(key);
 
@@ -74,7 +74,7 @@ const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerW
 composer.setPixelRatio(PR);
 composer.setSize(innerWidth, innerHeight);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.28, 0.24, 0.98);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.30, 0.25, 0.98);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 

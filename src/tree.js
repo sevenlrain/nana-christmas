@@ -106,7 +106,7 @@ function buildStarGeometry() {
 /** Architectural 10-tier layout: broad crystal blades, foliage cluster leaves, diamond gems & slender icicles. */
 function buildArchitecture() {
   const blades = [], leaves = [], gems = [], icicles = [], boughs = [];
-  const subCount = [5, 5, 4, 4, 4, 3, 3, 3, 3, 2];
+  const subCount = [4, 4, 4, 3, 3, 3, 3, 2, 2, 2];
 
   for (let k = 0; k < TIERS; k++) {
     const tk = k / TIERS;
@@ -152,7 +152,7 @@ function buildArchitecture() {
       }
 
       // Broad crystal cluster leaves fanning up & down along the bough spine for rich interlocking volume
-      const nLeaves = k < 6 ? 4 : 3;
+      const nLeaves = k < 5 ? 3 : 2;
       for (let lIdx = 0; lIdx < nLeaves; lIdx++) {
         const f = 0.14 + (lIdx / Math.max(1, nLeaves - 1)) * 0.68 + (rnd() - 0.5) * 0.08;
         const base = p0.clone().lerp(tip, THREE.MathUtils.clamp(f, 0.12, 0.82));
@@ -213,8 +213,8 @@ function buildArchitecture() {
     });
   }
 
-  // Chunky faceted diamond gem accents (~155) along branch nodes and rims
-  for (let i = 0; i < 155; i++) {
+  // Chunky faceted diamond gem accents (~120) along branch nodes and rims
+  for (let i = 0; i < 120; i++) {
     const bg = boughs[Math.floor(rnd() * boughs.length)];
     const f = 0.34 + 0.56 * rnd();
     const gp = bg.p0.clone().lerp(bg.tip, f).add(new THREE.Vector3((rnd() - 0.5) * 0.12, (rnd() - 0.5) * 0.1, (rnd() - 0.5) * 0.12));
@@ -389,7 +389,7 @@ function buildWireGeometry(strands, radius = 0.0065, radialSegs = 4) {
       prevTan.copy(tan);
 
       const center = poly[i].p;
-      const birth = poly[i].t * 0.88 + 0.02;
+      const birth = poly[i].t * 0.88 + 0.05;
       for (let j = 0; j < radialSegs; j++) {
         const ang = (j / radialSegs) * Math.PI * 2;
         const cs = Math.cos(ang), sn = Math.sin(ang);
@@ -426,16 +426,15 @@ function buildWireGeometry(strands, radius = 0.0065, radialSegs = 4) {
  */
 function makeCrystalMaterial(envMap, uniforms, { instanced = false, opacity = 0.78, solidTint = false } = {}) {
   const mat = new THREE.MeshPhysicalMaterial({
-    color: 0x0b1a36,
+    color: 0x061024,
     metalness: 0.0,
-    roughness: 0.024,
+    roughness: 0.022,
     ior: 1.9,
     specularIntensity: 1.0,
     specularColor: new THREE.Color(0xffffff),
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.02,
+    clearcoat: 0.0,
     envMap,
-    envMapIntensity: 2.2,
+    envMapIntensity: 1.85,
     flatShading: false,
     transparent: true,
     opacity,
@@ -481,8 +480,8 @@ function makeCrystalMaterial(envMap, uniforms, { instanced = false, opacity = 0.
           vec3 trunkBand = mix(vec3(0.32, 0.58, 0.96), vec3(1.0, 0.86, 0.62), band * (0.25 + 0.75 * uWarm));
           float baseGlow = 1.0 - smoothstep(0.0, 1.4, vLocalP.y);
           float midWarm = smoothstep(0.5, 1.5, vLocalP.y) * smoothstep(6.4, 4.8, vLocalP.y);
-          totalEmissiveRadiance += trunkBand * (0.12 + 0.24 * fres) * band
-            + vec3(1.0, 0.76, 0.40) * uWarm * (0.18 * baseGlow + 0.18 * midWarm);
+          totalEmissiveRadiance += trunkBand * (0.06 + 0.14 * fres) * band
+            + vec3(1.0, 0.72, 0.36) * uWarm * (0.10 * baseGlow + 0.10 * midWarm);
         `
       : '';
 
@@ -499,40 +498,35 @@ function makeCrystalMaterial(envMap, uniforms, { instanced = false, opacity = 0.
           float ndv = clamp(dot(Nv, Vv), 0.0, 1.0);
           float fres = pow(max(1.0 - ndv, 1e-4), 2.3);
           vec3 fwB = fwidth(vBary);
-          vec3 a3 = smoothstep(vec3(0.0), max(fwB * 1.15, vec3(1e-5)), vBary);
+          vec3 a3 = smoothstep(vec3(0.0), max(fwB * 1.05, vec3(1e-5)), vBary);
           vec3 masked = mix(vec3(1.0), a3, vEdgeMask);
           float edge = 1.0 - min(masked.x, min(masked.y, masked.z));
           vec3 prism = 0.5 + 0.5 * cos(6.28318 * (ndv * 1.3 + vSeed + vec3(0.0, 0.33, 0.67)));
-          vec3 edgeCol = mix(vec3(0.95, 0.98, 1.0), mix(vec3(1.0), prism, 0.45), fres);
+          vec3 edgeCol = mix(vec3(0.92, 0.96, 1.0), mix(vec3(1.0), prism, 0.38), fres);
 
-          vec3 crystalInterior = vec3(0.08, 0.16, 0.32);
+          vec3 crystalInterior = vec3(0.03, 0.07, 0.16);
+          vec3 tirCol = vec3(0.0);
           #ifdef ENVMAP_TYPE_PMREM
-            vec3 rR = transformDirectionByInverseViewMatrix(refract(-Vv, Nv, 0.625), viewMatrix);
-            vec3 rG = transformDirectionByInverseViewMatrix(refract(-Vv, Nv, 0.605), viewMatrix);
-            vec3 rB = transformDirectionByInverseViewMatrix(refract(-Vv, Nv, 0.585), viewMatrix);
-            float lodR = roughnessToMip(0.10);
-            vec3 refrCol = vec3(
-              textureLod(envMap, envMapRotation * rR, lodR).r,
-              textureLod(envMap, envMapRotation * rG, lodR).g,
-              textureLod(envMap, envMapRotation * rB, lodR).b
-            );
+            vec3 refrV = refract(-Vv, Nv, 0.605);
+            vec3 rG = transformDirectionByInverseViewMatrix(refrV, viewMatrix);
+            vec3 refrCol = textureLod(envMap, envMapRotation * rG, roughnessToMip(0.06)).rgb;
             vec3 bRaw = -Nv + vec3(0.45 * sin(vSeed * 6.2831), 0.28 * cos(vSeed * 9.42), 0.45 * cos(vSeed * 6.2831));
             vec3 backN = bRaw * inversesqrt(max(dot(bRaw, bRaw), 1e-5));
-            vec3 tirW = transformDirectionByInverseViewMatrix(reflect(refract(-Vv, Nv, 0.605), backN), viewMatrix);
-            vec3 tirCol = textureLod(envMap, envMapRotation * tirW, roughnessToMip(0.05)).rgb;
-            crystalInterior = min(refrCol * 0.65 + tirCol * 0.46 + vec3(0.06, 0.12, 0.24) * (0.35 + 0.65 * ndv), vec3(8.0));
+            vec3 tirW = transformDirectionByInverseViewMatrix(reflect(refrV, backN), viewMatrix);
+            tirCol = textureLod(envMap, envMapRotation * tirW, roughnessToMip(0.025)).rgb;
+            crystalInterior = min(refrCol * 0.48 + tirCol * 0.38 + vec3(0.03, 0.07, 0.16) * (0.35 + 0.65 * ndv), vec3(4.0));
           #endif
 
-          diffuseColor.a = clamp(diffuseColor.a + fres * 0.16 + edge * 0.14, 0.66, 0.96);
+          diffuseColor.a = clamp(diffuseColor.a + fres * 0.16 + edge * 0.10, 0.68, 0.96);
           totalEmissiveRadiance += crystalInterior
-            + edgeCol * edge * (0.32 + 0.58 * fres)
-            + vec3(1.0, 0.74, 0.36) * uWarm * (0.06 + 0.28 * vInner) * (0.45 + 0.55 * fres)
-            + vec3(0.65, 0.90, 1.0) * exp(-max(vAge, 0.0) * 1.5) * 0.30;
+            + edgeCol * edge * (0.05 + 0.40 * fres + 0.22 * min(tirCol.r, 1.5))
+            + vec3(1.0, 0.68, 0.28) * uWarm * (0.025 + 0.20 * vInner) * (0.35 + 0.65 * fres)
+            + vec3(0.55, 0.82, 1.0) * exp(-max(vAge, 0.0) * 1.6) * 0.24;
           ${trunkExtra}
-          totalEmissiveRadiance = min(totalEmissiveRadiance, vec3(10.0));
+          totalEmissiveRadiance = min(totalEmissiveRadiance, vec3(7.0));
         }`);
   };
-  mat.customProgramCacheKey = () => `crystal-solid-v9-${instanced ? 'i' : 's'}-${solidTint ? 't' : 'n'}-${Math.round(opacity * 100)}`;
+  mat.customProgramCacheKey = () => `crystal-solid-v10-${instanced ? 'i' : 's'}-${solidTint ? 't' : 'n'}`;
   return mat;
 }
 
@@ -667,7 +661,7 @@ export function createTree(envMap) {
     new THREE.Vector2(0, -0.043),
   ], 8);
   const bulbs = new THREE.InstancedMesh(bulbGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }), FL);
-  const warmA = new THREE.Color().setRGB(2.3, 1.52, 0.56), warmB = new THREE.Color().setRGB(2.15, 1.32, 0.42);
+  const warmA = new THREE.Color().setRGB(2.1, 1.32, 0.42), warmB = new THREE.Color().setRGB(1.9, 1.15, 0.32);
   fl.forEach((b, i) => {
     bulbs.setColorAt(i, rnd() < 0.72 ? warmA : warmB);
     m4.makeScale(0, 0, 0);
@@ -730,8 +724,8 @@ export function createTree(envMap) {
     }
   }
   const KINDS = [
-    new THREE.MeshPhysicalMaterial({ color: 0xf0be59, metalness: 1.0, roughness: 0.10, envMap, envMapIntensity: 2.6, clearcoat: 1.0, clearcoatRoughness: 0.04, emissive: 0x482c06, emissiveIntensity: 0.40 }),
-    new THREE.MeshPhysicalMaterial({ color: 0xfbf7f0, metalness: 0.05, roughness: 0.16, envMap, envMapIntensity: 1.4, clearcoat: 1.0, clearcoatRoughness: 0.05, sheen: 0.9, sheenColor: new THREE.Color(0xfff0e8), iridescence: 0.28, emissive: 0x524c44, emissiveIntensity: 0.42 }),
+    new THREE.MeshPhysicalMaterial({ color: 0xeab652, metalness: 1.0, roughness: 0.10, envMap, envMapIntensity: 2.2, clearcoat: 1.0, clearcoatRoughness: 0.04, emissive: 0x482c06, emissiveIntensity: 0.32 }),
+    new THREE.MeshPhysicalMaterial({ color: 0xf4efe6, metalness: 0.05, roughness: 0.16, envMap, envMapIntensity: 1.25, clearcoat: 1.0, clearcoatRoughness: 0.05, sheen: 0.9, sheenColor: new THREE.Color(0xfff0e8), iridescence: 0.28, emissive: 0x342f2a, emissiveIntensity: 0.32 }),
   ];
   const ornData = anchors.map((a, i) => ({
     ...a, kind: i % 2, L: 0.05 + rnd() * 0.04, rb: (0.105 + rnd() * 0.03) * (0.88 + 0.24 * (1 - a.t)),
@@ -749,6 +743,7 @@ export function createTree(envMap) {
   threads.renderOrder = 1; caps.renderOrder = 1;
   group.add(threads, caps);
 
+  const tmpCap = new THREE.Vector3(), tmpBall = new THREE.Vector3();
   function updateOrnaments(time, grow) {
     const counters = [0, 0];
     ornData.forEach((o, i) => {
@@ -757,10 +752,10 @@ export function createTree(envMap) {
       const d = v.set(Math.sin(ax), -1, Math.sin(az)).normalize();
       q.setFromUnitVectors(down, d);
       m4.compose(o.tip, q, s.set(g + 1e-5, o.L * g + 1e-5, g + 1e-5)); threads.setMatrixAt(i, m4);
-      const capPos = o.tip.clone().addScaledVector(d, o.L * g);
-      m4.compose(capPos, q, s.setScalar(g + 1e-5)); caps.setMatrixAt(i, m4);
-      const ballPos = capPos.addScaledVector(d, (0.03 + o.rb * 0.97) * g);
-      m4.compose(ballPos, q, s.setScalar(o.rb * g + 1e-5)); balls[o.kind].setMatrixAt(counters[o.kind]++, m4);
+      tmpCap.copy(o.tip).addScaledVector(d, o.L * g);
+      m4.compose(tmpCap, q, s.setScalar(g + 1e-5)); caps.setMatrixAt(i, m4);
+      tmpBall.copy(tmpCap).addScaledVector(d, (0.03 + o.rb * 0.97) * g);
+      m4.compose(tmpBall, q, s.setScalar(o.rb * g + 1e-5)); balls[o.kind].setMatrixAt(counters[o.kind]++, m4);
     });
     threads.instanceMatrix.needsUpdate = true; caps.instanceMatrix.needsUpdate = true;
     balls.forEach((b) => (b.instanceMatrix.needsUpdate = true));
@@ -796,7 +791,7 @@ export function createTree(envMap) {
     starGroup.add(sp);
     return sp;
   };
-  const core = spr(glowT, 0xfff8e8, 2.4); core.scale.setScalar(0.54);
+  const core = spr(glowT, 0xfff8e8, 1.9); core.scale.setScalar(0.48);
   const haloS = spr(glowT, 0xffecc8, 0.45); haloS.scale.setScalar(1.8);
   const rays = spr(raysT, 0xffe8c2, 0.85); rays.scale.setScalar(1.4);
   const streak = spr(streakT, 0xd8e8ff, 0.5); streak.scale.set(1.9, 0.11, 1);
@@ -809,7 +804,7 @@ export function createTree(envMap) {
     uniforms.uTime.value = time;
     uniforms.uGrow.value = st.grow;
     uniforms.uWarm.value = 0.25 * st.grow + 0.75 * st.glow;
-    haloU.uInt.value = 0.45 + 0.35 * st.glow;
+    haloU.uInt.value = 0.42 + 0.30 * st.glow;
 
     const tkXZ = growScale(st.grow, 0.0, 0.08);
     const tkY = THREE.MathUtils.clamp(st.grow / 0.92, 0.0, 1.0);
@@ -840,7 +835,7 @@ export function createTree(envMap) {
       finial.scale.setScalar(sg);
       star.rotation.y = Math.sin(time * 0.45) * 0.36;
       core.material.opacity = st.ignite * 0.85 + st.star * 0.18;
-      core.scale.setScalar(0.54 * (1 + 0.04 * Math.sin(time * 1.6)));
+      core.scale.setScalar(0.48 * (1 + 0.04 * Math.sin(time * 1.6)));
       haloS.material.opacity = st.ignite * 0.18;
       rays.material.opacity = st.ignite * 0.14;
       rays.material.rotation += dt * 0.03;
@@ -851,5 +846,15 @@ export function createTree(envMap) {
     starLight.intensity = 0.9 * st.ignite + 2.5 * st.flash;
   }
 
-  return { group, update, setPR: (pr) => { haloU.uPR.value = pr; } };
+  function setPrecompileVisible(on) {
+    if (on) {
+      trunk.visible = true; trunk.scale.set(1, 1, 1);
+      starGroup.visible = true; star.scale.setScalar(1); finial.scale.setScalar(1);
+    } else {
+      trunk.visible = false;
+      starGroup.visible = false;
+    }
+  }
+
+  return { group, update, setPR: (pr) => { haloU.uPR.value = pr; }, setPrecompileVisible };
 }

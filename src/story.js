@@ -86,7 +86,7 @@ export function createStory(N = 6000) {
         float tw = 0.6 + 0.4 * sin(uTime * (2.0 + aRand.w * 3.0) + aRand.x * 40.0);
         float flow = 0.5 + 0.5 * sin(aSeq * 70.0 - uTime * 3.2);
         float size = (2.2 + aRand.z * 2.6) * mix(1.0, 0.8, e2);
-        gl_PointSize = clamp(size * uPR * (11.0 / max(-mv.z, 0.5)) * (0.75 + 0.35 * tw), 0.0, 48.0);
+        gl_PointSize = clamp(size * uPR * (11.0 / max(-mv.z, 0.5)) * (0.75 + 0.35 * tw), 0.0, 28.0);
 
         vec3 cSc = mix(vec3(0.75, 0.88, 1.0), vec3(1.0, 0.84, 0.6), aRand.y);
         vec3 cH = mix(vec3(1.0, 0.5, 0.6), vec3(1.0, 0.8, 0.55), aRand.y * 0.8);

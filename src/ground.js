@@ -28,8 +28,8 @@ export function createGround() {
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     const r = Math.hypot(x, z);
-    const m = THREE.MathUtils.smoothstep(r, 3.2, 12);
-    const h = (fbm(x * 0.11 + 10, z * 0.11 + 4) - 0.5) * 2.2 * m + (vnoise(x * 1.1, z * 1.1) - 0.5) * 0.05 - 0.02;
+    const m = THREE.MathUtils.smoothstep(r, 4.5, 18.0);
+    const h = (fbm(x * 0.11 + 10, z * 0.11 + 4) - 0.5) * 1.05 * m + (vnoise(x * 1.1, z * 1.1) - 0.5) * 0.04 - 0.02;
     pos.setY(i, h);
   }
   geo.computeVertexNormals();
@@ -54,24 +54,24 @@ export function createGround() {
         vec3 L = normalize(vec3(-0.45, 0.75, -0.5));
         float diff = clamp(dot(n, L), 0.0, 1.0);
         float r = length(vWorld.xz);
-        vec3 col = vec3(0.34, 0.4, 0.54) * (0.4 + 0.6 * diff);
-        col += vec3(0.05, 0.09, 0.18) * pow(1.0 - clamp(dot(n, V), 0.0, 1.0), 4.0);
+        vec3 col = vec3(0.46, 0.55, 0.72) * (0.46 + 0.54 * diff);
+        col += vec3(0.07, 0.11, 0.22) * pow(1.0 - clamp(dot(n, V), 0.0, 1.0), 4.0);
         col *= 0.94 + 0.12 * vnoise(vWorld.xz * 6.0);
 
-        vec3 warm = vec3(1.0, 0.60, 0.26);
-        col += warm * uGlow * (0.75 * exp(-r * r / 6.0) + 0.2 * exp(-r / 4.0));
+        vec3 warm = vec3(1.0, 0.62, 0.24);
+        col += warm * uGlow * (0.65 * exp(-r * r / 3.2) + 0.14 * exp(-r / 4.2));
         float ring = exp(-pow((r - uRipple * 9.0) / 0.35, 2.0)) * (1.0 - uRipple) * step(0.001, uRipple);
         col += vec3(1.0, 0.78, 0.45) * ring * 0.9;
 
         vec2 g = vWorld.xz * 38.0; vec2 id = floor(g); vec2 f = fract(g) - 0.5;
         float h = hash12(id);
         vec2 o = (vec2(hash12(id + 3.1), hash12(id + 7.7)) - 0.5) * 0.6;
-        float sp = step(0.988, h) * smoothstep(0.2, 0.0, length(f - o));
+        float sp = step(0.986, h) * smoothstep(0.2, 0.0, length(f - o));
         float tw = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(uTime * 0.9 + h * 90.0 + (V.x * 7.0 + V.z * 5.0) * 3.0), 4.0);
-        vec3 sc = mix(vec3(0.85, 0.93, 1.0), vec3(1.0, 0.8, 0.5), uGlow * exp(-r / 5.0));
-        col += sc * sp * tw * 1.1 * smoothstep(20.0, 2.0, r);
+        vec3 sc = mix(vec3(0.88, 0.95, 1.0), vec3(1.0, 0.82, 0.52), uGlow * exp(-r / 4.5));
+        col += sc * sp * tw * 1.2 * smoothstep(22.0, 2.0, r);
 
-        col = mix(col, vec3(0.03, 0.06, 0.13), smoothstep(10.0, 42.0, r));
+        col = mix(col, vec3(0.020, 0.052, 0.125), smoothstep(14.0, 44.0, r));
         gl_FragColor = vec4(col, 1.0);
       }`,
   });

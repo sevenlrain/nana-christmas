@@ -58,10 +58,9 @@ export function bokehTexture() {
   return canvasTex(128, 128, (g, w) => {
     const r = w / 2;
     const gr = g.createRadialGradient(r, r, 0, r, r, r);
-    gr.addColorStop(0, 'rgba(255,255,255,0.32)');
-    gr.addColorStop(0.72, 'rgba(255,255,255,0.45)');
-    gr.addColorStop(0.86, 'rgba(255,255,255,0.7)');
-    gr.addColorStop(0.95, 'rgba(255,255,255,0.15)');
+    gr.addColorStop(0, 'rgba(255,255,255,0.48)');
+    gr.addColorStop(0.55, 'rgba(255,255,255,0.42)');
+    gr.addColorStop(0.80, 'rgba(255,255,255,0.22)');
     gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gr; g.fillRect(0, 0, w, w);
   });
@@ -71,17 +70,18 @@ export function flakeTexture() {
   return canvasTex(256, 256, (g, w) => {
     const c = w / 2;
     g.translate(c, c);
-    g.strokeStyle = 'rgba(255,255,255,0.95)';
+    if ('filter' in g) g.filter = 'blur(11px)';
+    g.strokeStyle = 'rgba(255,255,255,0.85)';
     g.lineCap = 'round';
-    g.shadowColor = 'rgba(255,255,255,0.9)';
-    g.shadowBlur = 16;
-    g.lineWidth = 7;
+    g.shadowColor = 'rgba(255,255,255,0.7)';
+    g.shadowBlur = 14;
+    g.lineWidth = 10;
     for (let i = 0; i < 6; i++) {
       g.save(); g.rotate((i * Math.PI) / 3);
-      g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -c * 0.8);
-      for (const s of [0.34, 0.56]) {
-        g.moveTo(0, -c * s); g.lineTo(c * 0.17, -c * (s + 0.15));
-        g.moveTo(0, -c * s); g.lineTo(-c * 0.17, -c * (s + 0.15));
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -c * 0.58);
+      for (const s of [0.28, 0.44]) {
+        g.moveTo(0, -c * s); g.lineTo(c * 0.14, -c * (s + 0.12));
+        g.moveTo(0, -c * s); g.lineTo(-c * 0.14, -c * (s + 0.12));
       }
       g.stroke(); g.restore();
     }

@@ -35,27 +35,38 @@ scene.add(camera);
 
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new THREE.Scene();
-envScene.background = new THREE.Color(0x141c2a);
+envScene.background = new THREE.Color(0x020612);
 const panel = (hex, k, x, y, z, w, h) => {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), side: THREE.DoubleSide }));
   m.position.set(x, y, z); m.lookAt(0, 0, 0); envScene.add(m);
 };
-// high-contrast studio of sparse softboxes: crystal facets read as a bright/dark mosaic
-panel(0xffffff, 3.0, 0, 9, 0, 5, 1.5);
-for (let i = 0; i < 14; i++) {
-  const a = (i / 14) * Math.PI * 2 + Math.random() * 0.3, el = -0.3 + Math.random() * 1.1;
-  const d = 8, x = Math.cos(a) * Math.cos(el) * d, y = Math.sin(el) * d, z = Math.sin(a) * Math.cos(el) * d;
-  panel(i % 3 === 0 ? 0xd6e6ff : 0xffffff, 1.6 + Math.random() * 1.6, x, y, z, 0.4 + Math.random() * 1.0, 0.3 + Math.random() * 1.6);
+// high-contrast studio of narrow crisp strips & pinpoints: deep midnight darks vs pure white facets
+panel(0xffffff, 3.4, 0, 9.5, 0, 3.6, 0.45);
+panel(0xffffff, 3.2, -2.2, 9.0, 2.5, 0.45, 3.2);
+for (let i = 0; i < 12; i++) {
+  const a = (i / 12) * Math.PI * 2 + (i % 2 ? 0.14 : -0.1);
+  const el = -0.1 + ((i * 7) % 12) / 11 * 1.15;
+  const d = 8.5, x = Math.cos(a) * Math.cos(el) * d, y = Math.sin(el) * d, z = Math.sin(a) * Math.cos(el) * d;
+  panel(i % 3 === 0 ? 0xd8ecff : 0xffffff, 1.8 + (i % 5) * 0.42, x, y, z, 0.22 + (i % 3) * 0.16, 0.26 + (i % 4) * 0.12);
 }
-panel(0xffc890, 1.4, 0, -3, 6, 3, 0.6);
-const envMap = pmrem.fromScene(envScene, 0.01).texture;
+panel(0x5eecc0, 1.4, -5.5, 6.2, -5.2, 2.2, 0.7);
+panel(0x8c82ff, 1.4, 5.5, 6.8, -4.8, 2.2, 0.7);
+for (let i = 0; i < 4; i++) {
+  const a = (i / 4) * Math.PI * 2 + 0.35;
+  panel(0xffba60, 2.2, Math.cos(a) * 8.0, 0.4 + (i % 2) * 1.6, Math.sin(a) * 8.0, 0.32, 1.1);
+}
+for (let i = 0; i < 4; i++) {
+  const a = (i / 4) * Math.PI * 2;
+  panel(0xd0e0ff, 0.95, Math.cos(a) * 5.2, -4.2, Math.sin(a) * 5.2, 4.0, 2.5);
+}
+const envMap = pmrem.fromScene(envScene, 0.008).texture;
 scene.environment = envMap;
 
-scene.add(new THREE.HemisphereLight(0x4f6fb0, 0x101820, 0.5));
-const moon = new THREE.DirectionalLight(0xa8c0ff, 0.9);
+scene.add(new THREE.HemisphereLight(0x6890d8, 0x3a4868, 0.25));
+const moon = new THREE.DirectionalLight(0xc4dcff, 1.15);
 moon.position.set(-5, 9, -4);
 scene.add(moon);
-const key = new THREE.DirectionalLight(0xfff6ec, 0.55);
+const key = new THREE.DirectionalLight(0xfff6ea, 0.85);
 key.position.set(5, 7, 10);
 scene.add(key);
 
@@ -63,7 +74,7 @@ const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerW
 composer.setPixelRatio(PR);
 composer.setSize(innerWidth, innerHeight);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.38, 0.22, 0.98);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.28, 0.24, 0.98);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -78,18 +89,18 @@ const fw = createFireworks(); scene.add(fw.points);
 const music = new MusicBox();
 
 const PALETTE = [[1.0, 0.74, 0.36], [1.0, 0.48, 0.62], [0.55, 0.82, 1.0], [1.0, 0.9, 0.72], [0.76, 0.52, 1.0]].map((a) => new THREE.Vector3(...a));
-const TREE_TOP = TREE.Y0 + TREE.H + 0.6;
+const TREE_TOP = TREE.Y0 + TREE.H + 0.65;
 
 /* ---------- framing ---------- */
-let D = 12.5;
+let D = 13.1;
 function applyPR() {
   const k = PR * (innerHeight / 820);
   snow.uniforms.uPR.value = k; story.uniforms.uPR.value = k; fw.uniforms.uPR.value = k; tree.setPR(k);
 }
 function frame() {
   const a = innerWidth / innerHeight;
-  if (a < 1) { D = 12.5; camera.fov = THREE.MathUtils.clamp((2 * Math.atan(3.2 / D / a) * 180) / Math.PI, 46, 70); }
-  else { D = 13.5; camera.fov = 44; }
+  if (a < 1) { D = 13.1; camera.fov = THREE.MathUtils.clamp((2 * Math.atan(3.35 / D / a) * 180) / Math.PI, 46, 68); }
+  else { D = 13.2; camera.fov = 44; }
   camera.aspect = a;
   camera.updateProjectionMatrix();
 }
@@ -102,7 +113,7 @@ function resize() {
 }
 
 const controls = new OrbitControls(camera, canvas);
-Object.assign(controls, { enabled: false, enableDamping: true, dampingFactor: 0.06, enablePan: false, enableZoom: false, rotateSpeed: 0.55, minPolarAngle: 0.95, maxPolarAngle: 1.62, autoRotateSpeed: 0.5 });
+Object.assign(controls, { enabled: false, enableDamping: true, dampingFactor: 0.06, enablePan: false, enableZoom: false, rotateSpeed: 0.55, minPolarAngle: 0.95, maxPolarAngle: 1.76, autoRotateSpeed: 0.5 });
 let resumeTimer;
 controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(resumeTimer); });
 controls.addEventListener('end', () => { resumeTimer = setTimeout(() => (controls.autoRotate = true), 3500); });
@@ -114,8 +125,11 @@ function scriptCamera(T, time, started) {
   const k = sm(0, 16.5, T), kr = sm(5.5, 15.5, T);
   const theta = -0.45 + 0.75 * k + (started ? 0 : Math.sin(time * 0.1) * 0.08);
   const r = D * (0.72 + 0.16 * kr);
-  camera.position.set(Math.sin(theta) * r, 3.5 + 0.6 * kr, Math.cos(theta) * r);
-  target.set(0, 3.4 - 0.65 * sm(6.5, 14.5, T), 0);
+  const isPortrait = camera.aspect < 1;
+  const camY = THREE.MathUtils.lerp(2.25, isPortrait ? 1.15 : 1.35, kr);
+  const tgtY = THREE.MathUtils.lerp(3.4, isPortrait ? 2.85 : 3.2, sm(6.5, 14.5, T));
+  camera.position.set(Math.sin(theta) * r, camY, Math.cos(theta) * r);
+  target.set(0, tgtY, 0);
   camera.lookAt(target);
 }
 
@@ -217,7 +231,7 @@ function loop() {
   const T = started ? time - t0 : -1;
 
   st.fade = started ? sm(0, 1.4, T) : 0;
-  st.aurora = started ? 0.3 + 0.35 * sm(0.5, 6.5, T) : 0.3;
+  st.aurora = started ? 0.4 + 0.5 * sm(0.5, 6.5, T) : 0.4;
   st.p1 = sm(0.4, 4.2, T);
   st.beat = T > 4 && T < 7.2 ? heartbeat(T) * sm(4.0, 4.5, T) * (1 - sm(6.7, 7.2, T)) : 0;
   st.p2 = sm(6.6, 12.2, T);

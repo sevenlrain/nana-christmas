@@ -40,19 +40,19 @@ body {
 
 /* ---------- plaque ---------- */
 #plaque {
-  position: fixed; left: 50%; bottom: calc(6.5vh + env(safe-area-inset-bottom));
+  position: fixed; left: 50%; bottom: calc(4.6vh + env(safe-area-inset-bottom));
   transform: translate(-50%, 16px); z-index: 4; pointer-events: none;
-  min-width: 232px; max-width: 86vw; padding: 14px 34px 12px; text-align: center; border-radius: 22px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.04));
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  box-shadow: 0 12px 40px rgba(0, 8, 30, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+  min-width: 224px; max-width: 86vw; padding: 11px 30px 9px; text-align: center; border-radius: 18px;
+  background: linear-gradient(145deg, rgba(12, 24, 52, 0.66), rgba(6, 14, 34, 0.52));
+  border: 1px solid rgba(235, 226, 206, 0.34);
+  box-shadow: 0 12px 36px rgba(0, 6, 24, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -1px 0 rgba(160, 195, 255, 0.12);
   -webkit-backdrop-filter: blur(12px) saturate(140%); backdrop-filter: blur(12px) saturate(140%);
   opacity: 0; transition: opacity 1.6s ease, transform 1.6s ease;
 }
 #plaque.show { opacity: 1; transform: translate(-50%, 0); }
 #plaque .mc {
   font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 500;
-  font-size: clamp(15px, 4.3vw, 21px); letter-spacing: 0.22em; padding-left: 0.22em; color: #f4e5c6;
+  font-size: clamp(14px, 4vw, 19px); letter-spacing: 0.22em; padding-left: 0.22em; color: #faeacc;
   text-shadow: 0 0 12px rgba(255, 214, 150, 0.45); opacity: 0; transition: opacity 1.4s ease 0.35s;
 }
 #plaque.show .mc { opacity: 1; }
@@ -62,7 +62,7 @@ body {
 #plaque .orn b { font-size: 9px; font-weight: normal; color: #f6dca6; text-shadow: 0 0 6px rgba(255, 210, 140, 0.8); }
 #plaque .name-wrap { position: relative; display: inline-block; }
 #plaque .name {
-  font-family: 'Great Vibes', cursive; font-size: clamp(46px, 13vw, 80px); line-height: 1.12; padding: 0 0.18em; white-space: nowrap;
+  font-family: 'Great Vibes', cursive; font-size: clamp(42px, 12vw, 72px); line-height: 1.12; padding: 0 0.18em; white-space: nowrap;
   background: linear-gradient(110deg, #e6bd72 0%, #fff7e2 18%, #e2b265 36%, #fbe8bf 55%, #d49f4e 75%, #fff3d6 100%);
   background-size: 220% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;

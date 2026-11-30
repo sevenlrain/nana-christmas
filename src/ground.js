@@ -22,7 +22,7 @@ function fbm(x, y) {
 }
 
 export function createGround() {
-  const geo = new THREE.PlaneGeometry(100, 100, 160, 160);
+  const geo = new THREE.PlaneGeometry(100, 100, 64, 64);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
@@ -54,12 +54,12 @@ export function createGround() {
         vec3 L = normalize(vec3(-0.45, 0.75, -0.5));
         float diff = clamp(dot(n, L), 0.0, 1.0);
         float r = length(vWorld.xz);
-        vec3 col = vec3(0.42, 0.50, 0.66) * (0.45 + 0.55 * diff);
+        vec3 col = vec3(0.45, 0.54, 0.70) * (0.46 + 0.54 * diff);
         col += vec3(0.07, 0.11, 0.22) * pow(max(1.0 - clamp(dot(n, V), 0.0, 1.0), 1e-4), 4.0);
         col *= 0.94 + 0.12 * vnoise(vWorld.xz * 6.0);
 
         vec3 warm = vec3(1.0, 0.62, 0.24);
-        col += warm * uGlow * (0.48 * exp(-r * r / 3.2) + 0.10 * exp(-r / 4.2));
+        col += warm * uGlow * (0.56 * exp(-r * r / 3.2) + 0.12 * exp(-r / 4.2));
         float ring = exp(-pow((r - uRipple * 9.0) / 0.35, 2.0)) * (1.0 - uRipple) * step(0.001, uRipple);
         col += vec3(1.0, 0.78, 0.45) * ring * 0.9;
 

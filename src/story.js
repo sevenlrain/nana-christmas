@@ -48,13 +48,13 @@ export function createStory(N = 6000) {
 
   const uniforms = {
     uTime: { value: 0 }, uP1: { value: 0 }, uP2: { value: 0 }, uBeat: { value: 0 },
-    uPR: { value: 1 }, uFade: { value: 0 }, uFlow: { value: 0 }, uHeartCenter: { value: HEART_CENTER },
+    uPR: { value: 1 }, uFade: { value: 0 }, uFlow: { value: 0 }, uSettle: { value: 0 }, uHeartCenter: { value: HEART_CENTER },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: /* glsl */ `
       attribute vec3 aHeart; attribute vec3 aTree; attribute vec4 aRand; attribute float aSeq; attribute float aStrand;
-      uniform float uTime, uP1, uP2, uBeat, uPR, uFade, uFlow;
+      uniform float uTime, uP1, uP2, uBeat, uPR, uFade, uFlow, uSettle;
       uniform vec3 uHeartCenter;
       varying vec3 vColor; varying float vAlpha;
       void main(){
@@ -92,8 +92,9 @@ export function createStory(N = 6000) {
         vec3 cH = mix(vec3(1.0, 0.5, 0.6), vec3(1.0, 0.8, 0.55), aRand.y * 0.8);
         vec3 cT = aStrand < 0.5 ? vec3(1.0, 0.76, 0.40) : (aStrand < 1.5 ? vec3(0.78, 0.9, 1.0) : mix(vec3(1.0, 0.8, 0.5), vec3(0.8, 0.9, 1.0), aRand.w));
         vec3 col = mix(mix(cSc, cH, e1), cT, e2);
-        float density = mix(mix(1.0, 0.2 + 0.06 * uBeat, e1), aStrand > 1.5 ? 0.22 : 0.6, e2);
-        float bright = (1.2 + 1.2 * tw) * density * mix(1.0, 0.55 + 1.1 * flow, e2 * uFlow);
+        float density = mix(mix(1.0, 0.2 + 0.06 * uBeat, e1), aStrand > 1.5 ? 0.18 : 0.45, e2);
+        density *= 1.0 - uSettle * e2;
+        float bright = (1.2 + 1.2 * tw) * density * mix(1.0, 0.85 + 0.3 * flow, e2 * uFlow);
         vColor = col * bright;
         vAlpha = uFade * (0.5 + 0.5 * tw);
       }`,

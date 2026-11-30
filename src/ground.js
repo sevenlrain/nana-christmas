@@ -54,24 +54,24 @@ export function createGround() {
         vec3 L = normalize(vec3(-0.45, 0.75, -0.5));
         float diff = clamp(dot(n, L), 0.0, 1.0);
         float r = length(vWorld.xz);
-        vec3 col = vec3(0.17, 0.22, 0.36) * (0.4 + 0.6 * diff);
+        vec3 col = vec3(0.34, 0.4, 0.54) * (0.4 + 0.6 * diff);
         col += vec3(0.05, 0.09, 0.18) * pow(1.0 - clamp(dot(n, V), 0.0, 1.0), 4.0);
         col *= 0.94 + 0.12 * vnoise(vWorld.xz * 6.0);
 
         vec3 warm = vec3(1.0, 0.60, 0.26);
-        col += warm * uGlow * (0.55 * exp(-r * r / 5.0) + 0.18 * exp(-r / 4.0));
+        col += warm * uGlow * (0.75 * exp(-r * r / 6.0) + 0.2 * exp(-r / 4.0));
         float ring = exp(-pow((r - uRipple * 9.0) / 0.35, 2.0)) * (1.0 - uRipple) * step(0.001, uRipple);
         col += vec3(1.0, 0.78, 0.45) * ring * 0.9;
 
         vec2 g = vWorld.xz * 38.0; vec2 id = floor(g); vec2 f = fract(g) - 0.5;
         float h = hash12(id);
         vec2 o = (vec2(hash12(id + 3.1), hash12(id + 7.7)) - 0.5) * 0.6;
-        float sp = step(0.982, h) * smoothstep(0.22, 0.0, length(f - o));
-        float tw = pow(0.5 + 0.5 * sin(uTime * 2.6 + h * 90.0 + (V.x * 7.0 + V.z * 5.0) * 4.0), 10.0);
+        float sp = step(0.988, h) * smoothstep(0.2, 0.0, length(f - o));
+        float tw = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(uTime * 0.9 + h * 90.0 + (V.x * 7.0 + V.z * 5.0) * 3.0), 4.0);
         vec3 sc = mix(vec3(0.85, 0.93, 1.0), vec3(1.0, 0.8, 0.5), uGlow * exp(-r / 5.0));
-        col += sc * sp * tw * 3.2 * smoothstep(22.0, 2.0, r);
+        col += sc * sp * tw * 1.1 * smoothstep(20.0, 2.0, r);
 
-        col = mix(col, vec3(0.045, 0.09, 0.20), smoothstep(10.0, 42.0, r));
+        col = mix(col, vec3(0.03, 0.06, 0.13), smoothstep(10.0, 42.0, r));
         gl_FragColor = vec4(col, 1.0);
       }`,
   });

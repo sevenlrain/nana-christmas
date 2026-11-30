@@ -35,36 +35,35 @@ scene.add(camera);
 
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new THREE.Scene();
-envScene.background = new THREE.Color(0x010207);
+envScene.background = new THREE.Color(0x141c2a);
 const panel = (hex, k, x, y, z, w, h) => {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), side: THREE.DoubleSide }));
   m.position.set(x, y, z); m.lookAt(0, 0, 0); envScene.add(m);
 };
-panel(0xffffff, 3.0, 0, 9, 0, 5, 1.0);
-panel(0x3dffc4, 2.2, 0, 4, -9, 10, 0.5);
-panel(0x8f5cff, 2.2, -9, 3, 1, 0.5, 6);
-panel(0xffa050, 2.6, 2, 0.6, 9, 6, 0.4);
-panel(0x9fd0ff, 2.6, 8, 4, 5, 0.6, 5);
-const dotGeo = new THREE.SphereGeometry(0.22, 8, 6);
+// high-contrast studio of sparse softboxes: crystal facets read as a bright/dark mosaic
+panel(0xffffff, 3.0, 0, 9, 0, 5, 1.5);
 for (let i = 0; i < 14; i++) {
-  const a = (i / 14) * Math.PI * 2, y = -2 + Math.random() * 10;
-  const m = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(i % 3 ? 0xffffff : 0xffd9a0).multiplyScalar(8) }));
-  m.position.set(Math.cos(a) * 8, y, Math.sin(a) * 8);
-  envScene.add(m);
+  const a = (i / 14) * Math.PI * 2 + Math.random() * 0.3, el = -0.3 + Math.random() * 1.1;
+  const d = 8, x = Math.cos(a) * Math.cos(el) * d, y = Math.sin(el) * d, z = Math.sin(a) * Math.cos(el) * d;
+  panel(i % 3 === 0 ? 0xd6e6ff : 0xffffff, 1.6 + Math.random() * 1.6, x, y, z, 0.4 + Math.random() * 1.0, 0.3 + Math.random() * 1.6);
 }
-const envMap = pmrem.fromScene(envScene, 0.015).texture;
+panel(0xffc890, 1.4, 0, -3, 6, 3, 0.6);
+const envMap = pmrem.fromScene(envScene, 0.01).texture;
 scene.environment = envMap;
 
 scene.add(new THREE.HemisphereLight(0x4f6fb0, 0x101820, 0.5));
 const moon = new THREE.DirectionalLight(0xa8c0ff, 0.9);
 moon.position.set(-5, 9, -4);
 scene.add(moon);
+const key = new THREE.DirectionalLight(0xfff6ec, 0.55);
+key.position.set(5, 7, 10);
+scene.add(key);
 
-const composer = new EffectComposer(renderer);
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));
 composer.setPixelRatio(PR);
 composer.setSize(innerWidth, innerHeight);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.7, 0.4, 0.88);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.38, 0.22, 0.98);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -114,9 +113,9 @@ const target = new THREE.Vector3();
 function scriptCamera(T, time, started) {
   const k = sm(0, 16.5, T), kr = sm(5.5, 15.5, T);
   const theta = -0.45 + 0.75 * k + (started ? 0 : Math.sin(time * 0.1) * 0.08);
-  const r = D * (0.76 + 0.24 * kr);
-  camera.position.set(Math.sin(theta) * r, 3.6 + 0.9 * kr, Math.cos(theta) * r);
-  target.set(0, 3.4 - 0.9 * sm(6.5, 14.5, T), 0);
+  const r = D * (0.72 + 0.16 * kr);
+  camera.position.set(Math.sin(theta) * r, 3.5 + 0.6 * kr, Math.cos(theta) * r);
+  target.set(0, 3.4 - 0.65 * sm(6.5, 14.5, T), 0);
   camera.lookAt(target);
 }
 
@@ -218,7 +217,7 @@ function loop() {
   const T = started ? time - t0 : -1;
 
   st.fade = started ? sm(0, 1.4, T) : 0;
-  st.aurora = started ? 0.3 + 0.4 * sm(0.5, 6.5, T) : 0.3;
+  st.aurora = started ? 0.3 + 0.35 * sm(0.5, 6.5, T) : 0.3;
   st.p1 = sm(0.4, 4.2, T);
   st.beat = T > 4 && T < 7.2 ? heartbeat(T) * sm(4.0, 4.5, T) * (1 - sm(6.7, 7.2, T)) : 0;
   st.p2 = sm(6.6, 12.2, T);
@@ -240,6 +239,7 @@ function loop() {
   story.uniforms.uBeat.value = st.beat;
   story.uniforms.uFade.value = st.fade;
   story.uniforms.uFlow.value = st.grow;
+  story.uniforms.uSettle.value = sm(12.5, 16.0, T);
   fw.uniforms.uTime.value = time;
   tree.update(time, dt, st);
   bokeh.update(dt, time, started ? sm(0.5, 3.0, T) : 0);

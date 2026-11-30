@@ -47,7 +47,7 @@ export function createFireworks(SLOTS = 8, PER = 380) {
         float crackle = t > 1.2 ? (0.4 + 0.6 * step(0.45, fract(t * 11.0 + aRnd.x * 7.0))) : 1.0;
         vAlpha = fade * crackle * smoothstep(0.0, 0.06, t);
         vec3 c = mix(uColors[b], vec3(1.0, 0.96, 0.88), clamp(aRnd.y * 0.35 + max(0.0, 0.3 - t) * 2.0, 0.0, 1.0));
-        vColor = c * (1.6 - t * 0.4);
+        vColor = c * (1.25 - t * 0.3);
         gl_PointSize = clamp((2.6 + aRnd.x * 2.4) * uPR * (11.0 / max(-mv.z, 0.5)) * (1.0 - 0.3 * t / 2.8), 0.0, 40.0);
       }`,
     fragmentShader: POINT_FRAG,

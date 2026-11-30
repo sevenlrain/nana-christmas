@@ -25,19 +25,19 @@ export function createSky() {
         float wob = fbm3(n * 1.7 + vec2(t * 0.035, -t * 0.028));
         float w = L - (3.3 + 1.7 * (wob - 0.5) + 0.25 * sin(n.x * 5.0 + t * 0.15));
         float b = exp(-w * w * 1.5);
-        float streak = 0.3 + 0.7 * smoothstep(0.2, 0.9, fbm3(n * 13.0 + vec2(t * 0.08, 0.0)));
+        float streak = 0.55 + 0.45 * smoothstep(0.2, 0.9, fbm3(n * 11.0 + vec2(t * 0.06, 0.0)));
         float side = 0.22 + 0.78 * smoothstep(-0.7, 0.9, -n.y * 0.9 + 0.35 * sin(n.x * 2.0 + t * 0.08));
         return b * streak * side;
       }
       void main(){
         vec3 d = normalize(vDir);
         float y = d.y;
-        vec3 horizon = vec3(0.020, 0.050, 0.120);
-        vec3 mid = vec3(0.006, 0.018, 0.055);
-        vec3 zen = vec3(0.002, 0.005, 0.020);
+        vec3 horizon = vec3(0.012, 0.03, 0.075);
+        vec3 mid = vec3(0.004, 0.012, 0.038);
+        vec3 zen = vec3(0.0015, 0.004, 0.015);
         vec3 col = mix(horizon, mid, smoothstep(-0.02, 0.22, y));
         col = mix(col, zen, smoothstep(0.22, 0.85, y));
-        col += vec3(0.03, 0.05, 0.10) * exp(-abs(y) * 14.0);
+        col += vec3(0.02, 0.035, 0.07) * exp(-abs(y) * 14.0);
 
         vec3 sc = d * 160.0; vec3 id = floor(sc); vec3 f = fract(sc) - 0.5;
         float h = hash13(id);

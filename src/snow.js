@@ -46,8 +46,8 @@ export function createBokeh(camera) {
   const tB = bokehTexture(), tF = flakeTexture();
   const geo = new THREE.PlaneGeometry(1, 1);
   const items = [];
-  for (let i = 0; i < 14; i++) {
-    const flake = i % 7 === 0;
+  for (let i = 0; i < 10; i++) {
+    const flake = i % 3 === 0;
     const mat = new THREE.MeshBasicMaterial({
       map: flake ? tF : tB, transparent: true, depthWrite: false, depthTest: false,
       blending: THREE.AdditiveBlending, opacity: 0, color: new THREE.Color(flake ? 0xeaf2ff : 0xcfe0ff),
@@ -57,8 +57,8 @@ export function createBokeh(camera) {
     group.add(m);
     items.push({
       m, nx: (Math.random() * 2 - 1) * 1.1, ny: Math.random() * 2.4 - 1.2, z: -(2.6 + Math.random() * 2.4),
-      s: (flake ? 0.18 : 0.16) + Math.random() * 0.22, sp: 0.04 + Math.random() * 0.06, ph: Math.random() * 6.28,
-      op: (flake ? 0.16 : 0.07) + Math.random() * 0.08, rot: (Math.random() - 0.5) * 0.4,
+      s: (flake ? 0.22 : 0.14) + Math.random() * 0.2, sp: 0.03 + Math.random() * 0.05, ph: Math.random() * 6.28,
+      op: (flake ? 0.14 : 0.05) + Math.random() * 0.06, rot: (Math.random() - 0.5) * 0.3,
     });
   }
   function update(dt, time, fade) {

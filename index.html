@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#050b1c" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="description" content="一棵只属于你的水晶圣诞树 ✦" />
+    <meta property="og:title" content="To NaNa · Merry Christmas" />
+    <meta property="og:description" content="一棵只属于你的水晶圣诞树 ✦" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4l6 18h19l-15 11 6 18-16-11-16 11 6-18L7 22h19z' fill='%23f6d48f'/%3E%3C/svg%3E" />
+    <title>To NaNa · Merry Christmas</title>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <div id="vignette"></div>
+
+    <div id="plaque">
+      <div class="mc">Merry Christmas</div>
+      <div class="orn"><i></i><b>✦</b><i></i></div>
+      <div class="name-wrap"><div class="name">To NaNa</div><span class="spark"></span></div>
+    </div>
+
+    <div id="hint">拖动旋转视角 · 轻点天空放烟花</div>
+
+    <div id="ctrl" class="hidden">
+      <button id="btnMusic" aria-label="音乐">
+        <svg class="ic-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
+        <svg class="ic-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/><path d="M3 3l18 18"/></svg>
+      </button>
+      <button id="btnReplay" aria-label="重播">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+      </button>
+    </div>
+
+    <div id="fade"></div>
+
+    <div id="intro">
+      <div class="intro-inner">
+        <svg class="gift" viewBox="0 0 64 64" fill="none" stroke="url(#gg)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4da"/><stop offset="1" stop-color="#d7a557"/></linearGradient></defs>
+          <rect x="11" y="27" width="42" height="29" rx="2"/><rect x="8" y="19" width="48" height="9" rx="2"/>
+          <path d="M32 19v37"/><path d="M32 19c-4-9-15-10-15-3 0 4 7 4 15 3z"/><path d="M32 19c4-9 15-10 15-3 0 4-7 4-15 3z"/>
+        </svg>
+        <div class="intro-en">A Christmas Gift</div>
+        <div class="intro-cn">一份圣诞礼物</div>
+        <div class="intro-tap">轻触屏幕 · 开启</div>
+      </div>
+      <div class="intro-tip">♪ 建议打开声音</div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

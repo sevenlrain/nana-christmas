@@ -13,7 +13,7 @@ export function createSky() {
       void main(){
         vDir = position;
         vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        gl_Position = p.xyww;
+        gl_Position = vec4(p.xy, p.w * 0.9999, p.w);
       }`,
     fragmentShader: /* glsl */ `
       uniform float uTime; uniform float uAurora;
@@ -51,7 +51,7 @@ export function createSky() {
           float arc1 = smoothstep(-0.04, 0.02, h1) * exp(-max(h1, 0.0) * 7.2);
           float arc2 = exp(-abs(y - tiltY2) * 14.0) * 0.55;
 
-          float curtain = 0.28 + 0.72 * pow(smoothstep(0.18, 0.88, fbm3(azCircle * 7.2 + vec2(uTime * 0.04, y * 1.1))), 1.35);
+          float curtain = 0.28 + 0.72 * pow(max(smoothstep(0.18, 0.88, fbm3(azCircle * 7.2 + vec2(uTime * 0.04, y * 1.1))), 1e-4), 1.35);
           float frontMask = 0.45 + 0.55 * smoothstep(-0.5, 0.85, cos(az));
 
           vec3 cGreen = vec3(0.12, 0.94, 0.54);

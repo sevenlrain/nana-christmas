@@ -111,13 +111,14 @@ function buildArchitecture() {
   for (let k = 0; k < TIERS; k++) {
     const tk = k / TIERS;
     const E = envelope(tk, 0);
+    const trunkR = THREE.MathUtils.lerp(0.23, 0.055, tk);
     const nBoughs = Math.round(11 - k * 0.65);
     const tierOffset = k * 0.52;
     const tierY = Y0 + tk * H;
 
     for (let b = 0; b < nBoughs; b++) {
       const a0 = tierOffset + (b / nBoughs) * Math.PI * 2 + (rnd() - 0.5) * 0.16;
-      const rStart = E * (0.20 + 0.12 * rnd());
+      const rStart = trunkR * (0.55 + 0.35 * rnd());
       const yJitter = k === 0 ? -0.02 + rnd() * 0.14 : (rnd() - 0.5) * 0.24;
       const y0 = tierY + yJitter;
       const p0 = new THREE.Vector3(Math.cos(a0) * rStart, y0, Math.sin(a0) * rStart);
@@ -125,7 +126,7 @@ function buildArchitecture() {
       const pitch0 = k <= 2 ? -0.14 + rnd() * 0.10 : k <= 6 ? -0.04 + rnd() * 0.12 : 0.10 + rnd() * 0.18;
       const dir0 = new THREE.Vector3(Math.cos(a0), pitch0, Math.sin(a0)).normalize();
       const targetReach = E * (0.94 + 0.12 * rnd()) - rStart;
-      const len0 = Math.max(0.42, targetReach / 0.68);
+      const len0 = Math.max(0.45, targetReach / 0.68);
       const thick0 = (1.06 + 0.30 * rnd()) * (1.0 - 0.32 * tk);
       const birth0 = tk * 0.88 + rnd() * 0.04;
       blades.push({ p: p0, dir: dir0, len: len0, thick: thick0, birth: birth0 });
@@ -133,11 +134,11 @@ function buildArchitecture() {
       const tip = p0.clone().addScaledVector(dir0, len0 * 0.66);
       boughs.push({ tip, p0, a0, E, t: tk, tier: k, birth: birth0 });
 
-      // Feathered lateral crystal sub-blades branching off each primary bough
+      // Feathered lateral crystal sub-blades branching from trunk collar out along each primary bough
       const ns = subCount[k];
       for (let sIdx = 0; sIdx < ns; sIdx++) {
-        const f = 0.20 + (sIdx / Math.max(1, ns - 1)) * 0.58 + (rnd() - 0.5) * 0.08;
-        const base = p0.clone().lerp(tip, THREE.MathUtils.clamp(f, 0.15, 0.84));
+        const f = 0.14 + (sIdx / Math.max(1, ns - 1)) * 0.64 + (rnd() - 0.5) * 0.08;
+        const base = p0.clone().lerp(tip, THREE.MathUtils.clamp(f, 0.12, 0.84));
         const side = (sIdx % 2 === 0 ? 1 : -1) * (0.38 + rnd() * 0.56);
         const a = a0 + side;
         const pitch = -0.20 + rnd() * 0.56;
@@ -153,8 +154,8 @@ function buildArchitecture() {
       // Broad crystal cluster leaves fanning up & down along the bough spine for rich interlocking volume
       const nLeaves = k < 6 ? 4 : 3;
       for (let lIdx = 0; lIdx < nLeaves; lIdx++) {
-        const f = 0.18 + (lIdx / Math.max(1, nLeaves - 1)) * 0.64 + (rnd() - 0.5) * 0.08;
-        const base = p0.clone().lerp(tip, THREE.MathUtils.clamp(f, 0.16, 0.82));
+        const f = 0.14 + (lIdx / Math.max(1, nLeaves - 1)) * 0.68 + (rnd() - 0.5) * 0.08;
+        const base = p0.clone().lerp(tip, THREE.MathUtils.clamp(f, 0.12, 0.82));
         const side = (lIdx % 2 === 0 ? 1 : -1) * (0.28 + rnd() * 0.62);
         const a = a0 + side;
         const upOrDown = lIdx % 2 === 0 ? 0.20 + rnd() * 0.35 : -0.25 + rnd() * 0.20;
@@ -167,9 +168,9 @@ function buildArchitecture() {
         });
       }
 
-      // Inner structural crystal clusters around r = 0.15..0.55 * E
+      // Inner structural crystal clusters anchored right around the central trunk column
       if (b % 2 === 0) {
-        const ri = E * (0.15 + 0.38 * rnd());
+        const ri = THREE.MathUtils.lerp(trunkR * 0.85, E * 0.42, rnd());
         const ai = a0 + (rnd() - 0.5) * 0.65;
         blades.push({
           p: new THREE.Vector3(Math.cos(ai) * ri, tierY + (rnd() - 0.5) * 0.18, Math.sin(ai) * ri),
@@ -435,7 +436,7 @@ function makeCrystalMaterial(envMap, uniforms, { instanced = false, opacity = 0.
     clearcoatRoughness: 0.02,
     envMap,
     envMapIntensity: 2.2,
-    flatShading: true,
+    flatShading: false,
     transparent: true,
     opacity,
     depthWrite: true,
@@ -478,8 +479,10 @@ function makeCrystalMaterial(envMap, uniforms, { instanced = false, opacity = 0.
       ? `
           float band = 0.5 + 0.5 * sin(vLocalP.x * 22.0 + vLocalP.z * 16.0 + ndv * 3.5);
           vec3 trunkBand = mix(vec3(0.32, 0.58, 0.96), vec3(1.0, 0.86, 0.62), band * (0.25 + 0.75 * uWarm));
-          totalEmissiveRadiance += trunkBand * (0.10 + 0.22 * fres) * band
-            + vec3(1.0, 0.76, 0.40) * uWarm * 0.16 * (1.0 - smoothstep(-0.55, 0.35, vLocalP.y));
+          float baseGlow = 1.0 - smoothstep(0.0, 1.4, vLocalP.y);
+          float midWarm = smoothstep(0.5, 1.5, vLocalP.y) * smoothstep(6.4, 4.8, vLocalP.y);
+          totalEmissiveRadiance += trunkBand * (0.12 + 0.24 * fres) * band
+            + vec3(1.0, 0.76, 0.40) * uWarm * (0.18 * baseGlow + 0.18 * midWarm);
         `
       : '';
 
@@ -490,11 +493,11 @@ function makeCrystalMaterial(envMap, uniforms, { instanced = false, opacity = 0.
         varying float vAge; varying float vInner; varying float vSeed; varying vec3 vLocalP;`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         {
-          vec3 Nv = normalize(normal);
-          vec3 Vv = normalize(vViewPosition);
+          vec3 Nv = normal * inversesqrt(max(dot(normal, normal), 1e-6));
+          vec3 Vv = vViewPosition * inversesqrt(max(dot(vViewPosition, vViewPosition), 1e-6));
           if (dot(Nv, Vv) < 0.0) Nv = -Nv;
           float ndv = clamp(dot(Nv, Vv), 0.0, 1.0);
-          float fres = pow(1.0 - ndv, 2.3);
+          float fres = pow(max(1.0 - ndv, 1e-4), 2.3);
           vec3 fwB = fwidth(vBary);
           vec3 a3 = smoothstep(vec3(0.0), max(fwB * 1.15, vec3(1e-5)), vBary);
           vec3 masked = mix(vec3(1.0), a3, vEdgeMask);
@@ -513,10 +516,11 @@ function makeCrystalMaterial(envMap, uniforms, { instanced = false, opacity = 0.
               textureLod(envMap, envMapRotation * rG, lodR).g,
               textureLod(envMap, envMapRotation * rB, lodR).b
             );
-            vec3 backN = normalize(-Nv + vec3(0.45 * sin(vSeed * 6.2831), 0.28 * cos(vSeed * 9.42), 0.45 * cos(vSeed * 6.2831)));
+            vec3 bRaw = -Nv + vec3(0.45 * sin(vSeed * 6.2831), 0.28 * cos(vSeed * 9.42), 0.45 * cos(vSeed * 6.2831));
+            vec3 backN = bRaw * inversesqrt(max(dot(bRaw, bRaw), 1e-5));
             vec3 tirW = transformDirectionByInverseViewMatrix(reflect(refract(-Vv, Nv, 0.605), backN), viewMatrix);
             vec3 tirCol = textureLod(envMap, envMapRotation * tirW, roughnessToMip(0.05)).rgb;
-            crystalInterior = refrCol * 0.65 + tirCol * 0.46 + vec3(0.06, 0.12, 0.24) * (0.35 + 0.65 * ndv);
+            crystalInterior = min(refrCol * 0.65 + tirCol * 0.46 + vec3(0.06, 0.12, 0.24) * (0.35 + 0.65 * ndv), vec3(8.0));
           #endif
 
           diffuseColor.a = clamp(diffuseColor.a + fres * 0.16 + edge * 0.14, 0.66, 0.96);
@@ -525,9 +529,10 @@ function makeCrystalMaterial(envMap, uniforms, { instanced = false, opacity = 0.
             + vec3(1.0, 0.74, 0.36) * uWarm * (0.06 + 0.28 * vInner) * (0.45 + 0.55 * fres)
             + vec3(0.65, 0.90, 1.0) * exp(-max(vAge, 0.0) * 1.5) * 0.30;
           ${trunkExtra}
+          totalEmissiveRadiance = min(totalEmissiveRadiance, vec3(10.0));
         }`);
   };
-  mat.customProgramCacheKey = () => `crystal-solid-v8-${instanced ? 'i' : 's'}-${solidTint ? 't' : 'n'}-${Math.round(opacity * 100)}`;
+  mat.customProgramCacheKey = () => `crystal-solid-v9-${instanced ? 'i' : 's'}-${solidTint ? 't' : 'n'}-${Math.round(opacity * 100)}`;
   return mat;
 }
 
@@ -603,11 +608,21 @@ export function createTree(envMap) {
   buildInstanced(gemEdgeGeo, gems);
   buildInstanced(icicleEdgeGeo, icicles);
 
-  /* ---------- solid hexagonal crystal trunk ---------- */
-  const trunkMat = makeCrystalMaterial(envMap, uniforms, { instanced: false, opacity: 0.82, solidTint: true });
-  const trunkEdgeGeo = addCrystalEdges(new THREE.CylinderGeometry(0.19, 0.35, 1.08, 6, 1), 20);
+  /* ---------- full-height continuous solid hexagonal crystal trunk ---------- */
+  const trunkMat = makeCrystalMaterial(envMap, uniforms, { instanced: false, opacity: 0.88, solidTint: true });
+  const trunkGeo = new THREE.LatheGeometry([
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.35, 0.0),
+    new THREE.Vector2(0.24, 0.94),
+    new THREE.Vector2(0.20, 2.15),
+    new THREE.Vector2(0.15, 3.55),
+    new THREE.Vector2(0.10, 5.05),
+    new THREE.Vector2(0.052, 6.54),
+    new THREE.Vector2(0.0, 6.54),
+  ], 6);
+  const trunkEdgeGeo = addCrystalEdges(trunkGeo, 14);
   const trunk = new THREE.Mesh(trunkEdgeGeo, trunkMat);
-  trunk.position.y = 0.52;
+  trunk.position.y = -0.02;
   trunk.renderOrder = 3;
   trunk.visible = false;
   group.add(trunk);
@@ -796,9 +811,10 @@ export function createTree(envMap) {
     uniforms.uWarm.value = 0.25 * st.grow + 0.75 * st.glow;
     haloU.uInt.value = 0.45 + 0.35 * st.glow;
 
-    const tkScale = growScale(st.grow, 0.0, 0.06);
-    trunk.visible = tkScale > 0.001;
-    if (trunk.visible) trunk.scale.setScalar(tkScale);
+    const tkXZ = growScale(st.grow, 0.0, 0.08);
+    const tkY = THREE.MathUtils.clamp(st.grow / 0.92, 0.0, 1.0);
+    trunk.visible = tkXZ > 0.001 && tkY > 0.001;
+    if (trunk.visible) trunk.scale.set(tkXZ, Math.max(0.001, tkY), tkXZ);
 
     if (Math.abs(st.grow - lastGrow) > 1e-4) {
       fl.forEach((b, i) => {

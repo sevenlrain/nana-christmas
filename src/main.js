@@ -21,8 +21,9 @@ const params = new URLSearchParams(location.search);
 const canvas = $('#scene');
 
 /* ---------- renderer & post ---------- */
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-let PR = Math.min(window.devicePixelRatio || 1, 2);
+const isMobile = /Mobi|Android|iPhone|iPad|iPod|HarmonyOS|MicroMessenger/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' });
+let PR = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
 renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -70,11 +71,18 @@ const key = new THREE.DirectionalLight(0xfff6ea, 0.95);
 key.position.set(5, 7, 10);
 scene.add(key);
 
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: isMobile ? 0 : 4 }));
 composer.setPixelRatio(PR);
 composer.setSize(innerWidth, innerHeight);
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.30, 0.25, 0.98);
+bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace(
+  'vec4 texel = texture2D( tDiffuse, vUv );',
+  `vec4 texel = texture2D( tDiffuse, vUv );
+   texel.r = (texel.r >= 0.0 && texel.r < 65000.0) ? min(texel.r, 12.0) : 0.0;
+   texel.g = (texel.g >= 0.0 && texel.g < 65000.0) ? min(texel.g, 12.0) : 0.0;
+   texel.b = (texel.b >= 0.0 && texel.b < 65000.0) ? min(texel.b, 12.0) : 0.0;`
+);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -104,7 +112,10 @@ function frame() {
   camera.aspect = a;
   camera.updateProjectionMatrix();
 }
-function resize() {
+let lastW = 0, lastH = 0, lastPR = 0, needResize = true;
+function applyResize() {
+  needResize = false;
+  lastW = innerWidth; lastH = innerHeight; lastPR = PR;
   frame();
   renderer.setPixelRatio(PR); renderer.setSize(innerWidth, innerHeight);
   composer.setPixelRatio(PR); composer.setSize(innerWidth, innerHeight);
@@ -113,12 +124,14 @@ function resize() {
 }
 
 const controls = new OrbitControls(camera, canvas);
-Object.assign(controls, { enabled: false, enableDamping: true, dampingFactor: 0.06, enablePan: false, enableZoom: false, rotateSpeed: 0.55, minPolarAngle: 0.95, maxPolarAngle: 1.76, autoRotateSpeed: 0.5 });
+Object.assign(controls, { enabled: false, enableDamping: true, dampingFactor: 0.06, enablePan: false, enableZoom: false, rotateSpeed: 0.55, minPolarAngle: 0.95, maxPolarAngle: 1.74, autoRotateSpeed: 0.5 });
 let resumeTimer;
 controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(resumeTimer); });
 controls.addEventListener('end', () => { resumeTimer = setTimeout(() => (controls.autoRotate = true), 3500); });
-frame(); resize();
-window.addEventListener('resize', resize);
+frame(); applyResize();
+window.addEventListener('resize', () => { needResize = true; });
+document.addEventListener('touchmove', (e) => { e.preventDefault(); }, { passive: false });
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); });
 
 const target = new THREE.Vector3();
 function scriptCamera(T, time, started) {
@@ -274,7 +287,7 @@ function loop() {
       perf.n++; perf.acc += dt;
       if (perf.n >= 120) {
         const avg = perf.acc / perf.n;
-        if (avg > 0.021 && PR > 0.85) { PR = Math.max(0.85, PR * 0.72); resize(); }
+        if (avg > 0.021 && PR > 0.85) { PR = Math.max(0.85, PR * 0.72); needResize = true; }
         perf.n = 0; perf.acc = 0; perf.stage++;
       }
     }
@@ -282,6 +295,7 @@ function loop() {
 
   if (controlsOn) controls.update(dt);
   sky.mesh.position.copy(camera.position);
+  if (needResize || Math.abs(innerWidth - lastW) > 1 || Math.abs(innerHeight - lastH) > 1 || PR !== lastPR) applyResize();
 
   composer.render();
 }

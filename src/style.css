@@ -1,5 +1,5 @@
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { width: 100%; height: 100%; overflow: hidden; background: #03060f; overscroll-behavior: none; }
+html, body { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; background: #03060f; overscroll-behavior: none; touch-action: none; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   color: #fff; -webkit-user-select: none; user-select: none; touch-action: none;
@@ -41,15 +41,15 @@ body {
 /* ---------- plaque ---------- */
 #plaque {
   position: fixed; left: 50%; bottom: calc(4.6vh + env(safe-area-inset-bottom));
-  transform: translate(-50%, 16px); z-index: 4; pointer-events: none;
+  transform: translate3d(-50%, 16px, 0); z-index: 4; pointer-events: none;
   min-width: 224px; max-width: 86vw; padding: 11px 30px 9px; text-align: center; border-radius: 18px;
   background: linear-gradient(145deg, rgba(12, 24, 52, 0.66), rgba(6, 14, 34, 0.52));
   border: 1px solid rgba(235, 226, 206, 0.34);
   box-shadow: 0 12px 36px rgba(0, 6, 24, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.32), inset 0 -1px 0 rgba(160, 195, 255, 0.12);
-  -webkit-backdrop-filter: blur(12px) saturate(140%); backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(8px) saturate(140%); backdrop-filter: blur(8px) saturate(140%);
   opacity: 0; transition: opacity 1.6s ease, transform 1.6s ease;
 }
-#plaque.show { opacity: 1; transform: translate(-50%, 0); }
+#plaque.show { opacity: 1; transform: translate3d(-50%, 0, 0); }
 #plaque .mc {
   font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 500;
   font-size: clamp(14px, 4vw, 19px); letter-spacing: 0.22em; padding-left: 0.22em; color: #faeacc;

@@ -55,7 +55,7 @@ export function createGround() {
         float diff = clamp(dot(n, L), 0.0, 1.0);
         float r = length(vWorld.xz);
         vec3 col = vec3(0.46, 0.55, 0.72) * (0.46 + 0.54 * diff);
-        col += vec3(0.07, 0.11, 0.22) * pow(1.0 - clamp(dot(n, V), 0.0, 1.0), 4.0);
+        col += vec3(0.07, 0.11, 0.22) * pow(max(1.0 - clamp(dot(n, V), 0.0, 1.0), 1e-4), 4.0);
         col *= 0.94 + 0.12 * vnoise(vWorld.xz * 6.0);
 
         vec3 warm = vec3(1.0, 0.62, 0.24);
@@ -67,7 +67,7 @@ export function createGround() {
         float h = hash12(id);
         vec2 o = (vec2(hash12(id + 3.1), hash12(id + 7.7)) - 0.5) * 0.6;
         float sp = step(0.986, h) * smoothstep(0.2, 0.0, length(f - o));
-        float tw = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(uTime * 0.9 + h * 90.0 + (V.x * 7.0 + V.z * 5.0) * 3.0), 4.0);
+        float tw = 0.35 + 0.65 * pow(max(0.5 + 0.5 * sin(uTime * 0.9 + h * 90.0 + (V.x * 7.0 + V.z * 5.0) * 3.0), 1e-4), 4.0);
         vec3 sc = mix(vec3(0.88, 0.95, 1.0), vec3(1.0, 0.82, 0.52), uGlow * exp(-r / 4.5));
         col += sc * sp * tw * 1.2 * smoothstep(22.0, 2.0, r);
 

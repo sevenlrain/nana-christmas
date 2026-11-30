@@ -27,7 +27,7 @@ let PR = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 2);
 renderer.setPixelRatio(PR);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.04;
+renderer.toneMappingExposure = 1.02;
 renderer.setClearColor(0x03060f);
 
 const scene = new THREE.Scene();
@@ -36,38 +36,38 @@ scene.add(camera);
 
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envScene = new THREE.Scene();
-envScene.background = new THREE.Color(0x07132b);
+envScene.background = new THREE.Color(0x020612);
 const panel = (hex, k, x, y, z, w, h) => {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), side: THREE.DoubleSide }));
   m.position.set(x, y, z); m.lookAt(0, 0, 0); envScene.add(m);
 };
-// crisp luxury jewelry studio: deep luminous sapphire vs gleaming silver-white & diamond glints
-panel(0xffffff, 4.2, 0, 9.5, 0, 3.8, 0.85);
-panel(0xffffff, 3.8, -2.5, 8.8, 2.8, 0.85, 3.2);
+// crisp luxury jewelry studio: near-black void vs gleaming neutral white-silver & diamond glints
+panel(0xffffff, 4.4, 0, 9.5, 0, 3.6, 0.75);
+panel(0xffffff, 4.0, -2.5, 8.8, 2.8, 0.75, 3.0);
 for (let i = 0; i < 14; i++) {
   const a = (i / 14) * Math.PI * 2 + (i % 2 ? 0.14 : -0.1);
   const el = -0.12 + ((i * 7) % 14) / 13 * 1.27;
   const d = 8.4, x = Math.cos(a) * Math.cos(el) * d, y = Math.sin(el) * d, z = Math.sin(a) * Math.cos(el) * d;
-  panel(i % 3 === 0 ? 0xe0f0ff : 0xffffff, 2.5 + (i % 5) * 0.36, x, y, z, 0.42 + (i % 3) * 0.18, 0.36 + (i % 4) * 0.16);
+  panel(i % 3 === 0 ? 0xf4f8ff : 0xffffff, 2.6 + (i % 5) * 0.40, x, y, z, 0.34 + (i % 3) * 0.15, 0.30 + (i % 4) * 0.13);
 }
-panel(0x5ae2bc, 1.7, -5.5, 6.2, -5.2, 2.2, 0.75);
-panel(0x889aff, 1.7, 5.5, 6.8, -4.8, 2.2, 0.75);
+panel(0x5ae2bc, 1.2, -5.5, 6.2, -5.2, 2.2, 0.75);
+panel(0x889aff, 1.2, 5.5, 6.8, -4.8, 2.2, 0.75);
 for (let i = 0; i < 5; i++) {
   const a = (i / 5) * Math.PI * 2 + 0.32;
-  panel(0xffc06a, 2.5 + (i % 3) * 0.25, Math.cos(a) * 8.0, -0.1 + (i % 3) * 1.2, Math.sin(a) * 8.0, 0.36, 1.05);
+  panel(0xffc876, 2.6 + (i % 3) * 0.25, Math.cos(a) * 8.0, -0.1 + (i % 3) * 1.2, Math.sin(a) * 8.0, 0.34, 1.0);
 }
 for (let i = 0; i < 4; i++) {
   const a = (i / 4) * Math.PI * 2;
-  panel(0xa6c4f0, 1.15, Math.cos(a) * 5.2, -4.2, Math.sin(a) * 5.2, 4.4, 2.4);
+  panel(0xdce4f0, 0.95, Math.cos(a) * 5.2, -4.2, Math.sin(a) * 5.2, 4.2, 2.2);
 }
 const envMap = pmrem.fromScene(envScene, 0.008).texture;
 scene.environment = envMap;
 
-scene.add(new THREE.HemisphereLight(0x6e94e4, 0x263a62, 0.30));
-const moon = new THREE.DirectionalLight(0xbcd4ff, 1.12);
+scene.add(new THREE.HemisphereLight(0x8aa4d4, 0x1c2638, 0.22));
+const moon = new THREE.DirectionalLight(0xdce8ff, 1.15);
 moon.position.set(-5, 9, -4);
 scene.add(moon);
-const key = new THREE.DirectionalLight(0xfff4e6, 0.85);
+const key = new THREE.DirectionalLight(0xfff8ee, 0.90);
 key.position.set(5, 7, 10);
 scene.add(key);
 
@@ -75,7 +75,7 @@ const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerW
 composer.setPixelRatio(PR);
 composer.setSize(innerWidth, innerHeight);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.30, 0.24, 1.00);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.28, 0.24, 1.02);
 bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace(
   'vec4 texel = texture2D( tDiffuse, vUv );',
   `vec4 texel = texture2D( tDiffuse, vUv );
